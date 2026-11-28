@@ -12,6 +12,8 @@ import pandas as pd
 import httpx
 import jwt
 import ccxt.async_support as ccxt
+from cryptography import x509
+from cryptography.hazmat.backends import default_backend
 from collections import deque, defaultdict
 from datetime import datetime, timedelta
 from typing import List, Optional, Dict, Any
@@ -486,9 +488,12 @@ async def _verify_firebase(request: Request):
             cert = next(iter(certs.values()))
         if not cert:
             return None, None
+        public_key = x509.load_pem_x509_certificate(
+            cert.encode(), default_backend()
+        ).public_key()
         claims = jwt.decode(
             token,
-            cert,
+            public_key,
             algorithms=["RS256"],
             audience=FIREBASE_PROJECT_ID,
             issuer=f"https://securetoken.google.com/{FIREBASE_PROJECT_ID}",
