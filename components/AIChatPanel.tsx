@@ -33,6 +33,7 @@ const AIChatPanel: React.FC = () => {
   const watchlist = useStore(s => s.watchlist);
   const priceAlerts = useStore(s => s.priceAlerts);
   const plan = useStore(s => s.auth.plan);
+  const signedIn = useStore(s => !!s.auth.user);
   const admin = isAdminEmail(useStore(s => s.auth.user?.email));
   const setActiveTab = useStore(s => s.setActiveTab);
 
@@ -143,6 +144,7 @@ const AIChatPanel: React.FC = () => {
   const send = async (text?: string) => {
     const q = (text ?? input).trim();
     if (!q || busy) return;
+    if (!signedIn) { setError('Sign in to use the AI assistant.'); return; }
     if (left <= 0) { setError('Daily AI limit reached. Upgrade for more requests.'); return; }
     setError(null);
     setBusy(true);
@@ -210,11 +212,11 @@ const AIChatPanel: React.FC = () => {
             onChange={e => setInput(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
             rows={1}
-            placeholder={left > 0 ? 'Ask about the chart, app or market…' : 'Daily limit reached'}
-            disabled={left <= 0}
+            placeholder={!signedIn ? 'Sign in to use the AI' : left > 0 ? 'Ask about the chart, app or market…' : 'Daily limit reached'}
+            disabled={!signedIn || left <= 0}
             className="max-h-28 flex-1 resize-none rounded-lg border border-white/10 bg-black/40 px-2.5 py-2 text-[12px] text-slate-200 outline-none focus:border-brand-accent/50 disabled:opacity-60"
           />
-          <button onClick={() => send()} disabled={busy || !input.trim() || left <= 0}
+          <button onClick={() => send()} disabled={busy || !input.trim() || left <= 0 || !signedIn}
             className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-accent text-white hover:bg-brand-accent/90 disabled:opacity-40">
             <Send size={14} />
           </button>

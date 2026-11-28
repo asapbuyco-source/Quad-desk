@@ -423,14 +423,16 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 
-ALLOWED_ORIGINS = [
-    FRONTEND_URL,                     # Set via FRONTEND_URL env var on Railway
-    "https://quandesk.netlify.app",   # Production frontend (explicit fallback)
-    # NOTE: "https://quantdesk.netlify.app" removed — typo domain. Add back only if you own it.
+ALLOWED_ORIGINS = list(dict.fromkeys([
+    FRONTEND_URL,
+    "https://quantdeskterminal.com",
+    "https://www.quantdeskterminal.com",
+    "https://quad-desk.vercel.app",
+    "https://quandesk.netlify.app",
     "http://localhost:5173",
     "http://localhost:3000",
     "http://127.0.0.1:5173",
-]
+]))
 
 app.add_middleware(
     CORSMiddleware,
