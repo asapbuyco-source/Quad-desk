@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Star, Plus, Bell, Trash2, RefreshCw, ArrowRight, BellRing } from 'lucide-react';
 import { cachedJson, readCached } from '../utils/cachedFetch';
 import { useStore } from '../store';
+import { trackEvent } from '../utils/track';
 import { PageHeader } from './Premium';
 
 interface RsiRow {
@@ -72,6 +73,7 @@ const WatchlistPage: React.FC = () => {
       return;
     }
     setAlertMsg(`Alert set: ${form.symbol} ${form.direction} ${price}`);
+    trackEvent('alert_created', { symbol: form.symbol, direction: form.direction, plan });
     setForm(f => ({ ...f, price: '' }));
   };
 

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Mail, Send, CheckCircle2, Loader2 } from 'lucide-react';
 import { apiFetch } from '../utils/apiClient';
+import { trackEvent } from '../utils/track';
 
 interface Props {
   compact?: boolean;
@@ -28,6 +29,7 @@ const NewsletterSignup: React.FC<Props> = ({ compact = false, source = 'landing'
       });
       const data: any = await res.json().catch(() => ({}));
       if (res.ok) {
+        trackEvent('newsletter_signup', { source, already: !!data.already });
         setMsg({ ok: true, text: data.already ? 'You are already on the list.' : 'You are on the list. Check your inbox.' });
         setEmail('');
         setName('');

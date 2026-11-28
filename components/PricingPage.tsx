@@ -4,6 +4,7 @@ import { useStore } from '../store';
 import {
   PLAN_FEATURES, PLAN_LABEL, PRICING, PORTAL_URL, ANNUAL_CHECKOUT_AVAILABLE, isAdminEmail, buildCheckoutUrl, PAYWALL_ENABLED, type Plan,
 } from '../utils/entitlements';
+import { trackEvent } from '../utils/track';
 
 const REFERRALS = [
   { id: 'binance', name: 'Binance', blurb: 'USDM perps · deepest liquidity', href: (import.meta as any).env?.VITE_REFERRAL_BINANCE || '' },
@@ -38,6 +39,7 @@ const PricingPage: React.FC = () => {
 
   const startCheckout = (tier: Exclude<Plan, 'free'>) => {
     const href = linkFor(tier);
+    trackEvent('checkout_click', { tier, billing, has_link: !!href });
     if (!href) { window.location.href = '/contact?topic=billing'; return; }
     window.open(href, '_blank', 'noopener,noreferrer');
   };

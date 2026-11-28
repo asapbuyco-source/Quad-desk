@@ -4,6 +4,7 @@
   var links = [
     { href: '/', label: 'Terminal' },
     { href: '/platform', label: 'Platform' },
+    { href: '/compare', label: 'Compare' },
     { href: '/institutional', label: 'Institutional' },
     { href: '/api', label: 'API' },
     { href: '/blog', label: 'Blog' },

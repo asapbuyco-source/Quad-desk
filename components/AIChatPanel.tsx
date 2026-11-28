@@ -4,6 +4,7 @@ import { useStore } from '../store';
 import { isAdminEmail, AI_DAILY_LIMIT } from '../utils/entitlements';
 import { cachedJson } from '../utils/cachedFetch';
 import { runAssistant, AssistantMessage } from '../utils/groq';
+import { trackEvent } from '../utils/track';
 
 const USAGE_KEY = 'qd.ai.usage.v1';
 
@@ -150,6 +151,7 @@ const AIChatPanel: React.FC = () => {
     setMessages(next);
     try {
       const answer = await runAssistant(next, await context());
+      trackEvent('ai_question', { plan, tab: activeTab, symbol: activeSymbol || 'BTCUSDT' });
       setMessages(m => [...m, { role: 'assistant', content: cleanAnswer(answer) }]);
       const u = { day: usage.day, count: usage.count + 1 };
       setUsage(u);

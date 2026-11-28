@@ -4,6 +4,7 @@ import { motion as m, AnimatePresence, useScroll, useTransform } from 'framer-mo
 import { Hexagon, Activity, ArrowRight, Terminal, Shield, Globe, Zap, Check } from 'lucide-react';
 import { upgradeHref, PLAN_FEATURES, PRICING, ANNUAL_CHECKOUT_AVAILABLE } from '../utils/entitlements';
 import NewsletterSignup from './NewsletterSignup';
+import { trackEvent } from '../utils/track';
 import AdSlot from './AdSlot';
 import MarketRecord from './MarketRecord';
 import LandingCharts from './LandingCharts';
@@ -53,6 +54,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onEnter }) => {
   const opacity = useTransform(scrollY, [0, 300], [1, 0]);
 
   const handleEnter = () => {
+    trackEvent('enter_terminal');
     setIsInitializing(true);
     onEnter();
   };
@@ -550,6 +552,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onEnter }) => {
                     </div>
                     <div className="flex flex-wrap justify-center gap-6 text-xs text-zinc-600 font-mono">
                         <a href="/platform" className="hover:text-zinc-300 transition-colors">PLATFORM</a>
+                        <a href="/compare" className="hover:text-zinc-300 transition-colors">COMPARE</a>
                         <a href="/institutional" className="hover:text-zinc-300 transition-colors">INSTITUTIONAL</a>
                         <a href="/api" className="hover:text-zinc-300 transition-colors">API</a>
                         <a href="/blog" className="hover:text-zinc-300 transition-colors">BLOG</a>
@@ -561,6 +564,8 @@ const LandingPage: React.FC<LandingPageProps> = ({ onEnter }) => {
                         <a href="/coverage" className="hover:text-zinc-300 transition-colors">COVERAGE</a>
                         <a href="/tools/position-size" className="hover:text-zinc-300 transition-colors">TOOLS</a>
                         <a href="/about" className="hover:text-zinc-300 transition-colors">ABOUT</a>
+                        <a href="/status" className="hover:text-zinc-300 transition-colors">STATUS</a>
+                        <a href="/refund" className="hover:text-zinc-300 transition-colors">REFUNDS</a>
                         <a href="/privacy" className="hover:text-zinc-300 transition-colors">PRIVACY</a>
                         <a href="/terms" className="hover:text-zinc-300 transition-colors">TERMS</a>
                         <a href="/disclaimer" className="hover:text-zinc-300 transition-colors">DISCLAIMER</a>
