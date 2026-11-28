@@ -138,6 +138,9 @@ Rules:
 - Be concise: under 180 words, bullets when useful, no markdown tables.
 - Never use markdown formatting: no asterisks, bold, headings, backticks or code fences. Plain text only; use "- " for bullets.
 - When asked about a page, explain what it shows and read the current DATA value for it.
+- DATA includes live cross-venue prices from Binance spot and perp, Coinbase, Bybit, OKX and Hyperliquid. Use live_market for venue comparisons, Coinbase premium, spreads and Hyperliquid funding/OI.
+- DATA includes CVD: cvd.summary is the candle-based cumulative delta, cvd.recent is the latest bars, and cvd.venues is the recent executed-tape delta from Binance, Coinbase and Hyperliquid. Use these for flow and divergence questions.
+- Name the venue when a number is venue-specific. If a venue is missing or errored, say so. Never mix Hyperliquid funding with Binance funding without saying which venue it is.
 
 DATA:
 ${context}`;

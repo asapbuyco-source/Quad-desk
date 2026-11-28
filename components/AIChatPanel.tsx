@@ -55,7 +55,7 @@ const AIChatPanel: React.FC = () => {
   const context = async (): Promise<string> => {
     const sym = activeSymbol || 'BTCUSDT';
     const base = sym.replace('USDT', '');
-    const [fut, pos, fund, opt, news, macro, fx, heat, oi, alt, whales, liq, rsi] = await Promise.all([
+    const [fut, pos, fund, opt, news, macro, fx, heat, oi, alt, whales, liq, rsi, live, cvd] = await Promise.all([
       cachedJson<any>(`/coin-futures?symbol=${sym}`, { ttlMs: 60000, timeoutMs: 45000 }).catch(() => null),
       cachedJson<any>(`/positioning?symbol=${sym}&period=1h&limit=24`, { ttlMs: 60000, timeoutMs: 45000 }).catch(() => null),
       cachedJson<any>(`/funding-history?symbol=${sym}&limit=21`, { ttlMs: 120000, timeoutMs: 45000 }).catch(() => null),
@@ -71,6 +71,8 @@ const AIChatPanel: React.FC = () => {
       cachedJson<any>('/whales?limit=4', { ttlMs: 600000, timeoutMs: 60000 }).catch(() => null),
       cachedJson<any>('/liquidations?minutes=1440&limit=3', { ttlMs: 120000, timeoutMs: 45000 }).catch(() => null),
       cachedJson<any>('/rsi-screener?universe=20', { ttlMs: 300000, timeoutMs: 90000 }).catch(() => null),
+      cachedJson<any>(`/live-market?symbol=${sym}`, { ttlMs: 15000, timeoutMs: 35000 }).catch(() => null),
+      cachedJson<any>(`/cvd?symbol=${sym}&interval=5m&limit=96`, { ttlMs: 30000, timeoutMs: 45000 }).catch(() => null),
     ]);
     const rsiRows = rsi?.rows || [];
     return JSON.stringify({
@@ -116,6 +118,23 @@ const AIChatPanel: React.FC = () => {
         count: rsiRows.length,
         overbought: rsiRows.filter((r: any) => (r.rsi_avg || 0) >= 70).slice(0, 3),
         oversold: rsiRows.filter((r: any) => (r.rsi_avg || 100) <= 30).slice(0, 3),
+      } : null,
+      live_market: live ? {
+        as_of: live.as_of,
+        cross: live.cross,
+        venues: Object.fromEntries(Object.entries(live.venues || {}).map(([k, v]: any) => [k, {
+          price: v.price, bid: v.bid, ask: v.ask, funding_rate: v.funding_rate,
+          oi_usd: v.oi_usd, volume_24h: v.volume_24h, error: v.error,
+        }])),
+      } : null,
+      cvd: cvd ? {
+        as_of: cvd.as_of,
+        interval: cvd.interval,
+        summary: cvd.summary,
+        venues: cvd.venues,
+        recent: (cvd.series || []).slice(-8).map((s: any) => ({
+          t: s.t, close: s.close, delta_usd: s.delta_usd, cvd_usd: s.cvd_usd,
+        })),
       } : null,
     });
   };

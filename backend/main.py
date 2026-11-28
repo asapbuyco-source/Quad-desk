@@ -1155,6 +1155,14 @@ def _norm_symbol(symbol: str, default: str = "BTCUSDT") -> str:
     return (symbol or default).upper().replace("/", "").replace("-", "")
 
 
+def _base_asset(symbol: str) -> str:
+    s = _norm_symbol(symbol)
+    for q in ("USDT", "USDC", "BUSD", "USD"):
+        if s.endswith(q):
+            return s[: -len(q)]
+    return s
+
+
 def _okx_inst(symbol: str) -> str:
     base = _norm_symbol(symbol)
     for q in ("USDT", "USDC", "USD"):
@@ -1261,6 +1269,295 @@ async def coinbase_premium(symbol: str = "BTCUSDT"):
         })
     else:
         out["error"] = "; ".join(errs) or "unavailable"
+    return out
+
+
+@app.get("/live-market")
+async def live_market(symbol: str = "BTCUSDT"):
+    """Live cross-venue prices: Binance spot/perp, Coinbase, Bybit, OKX, Hyperliquid."""
+    sym = _norm_symbol(symbol)
+    base = _base_asset(sym)
+    now = time.time()
+    cache_key = f"live-market:{sym}"
+    cached = _market_cache.get(cache_key)
+    if cached and now - cached[0] < 10:
+        return cached[1]
+
+    out: Dict[str, Any] = {
+        "symbol": sym, "base": base, "as_of": _now_iso(), "venues": {}, "cross": {},
+    }
+    inst = _okx_inst(sym)
+
+    async with httpx.AsyncClient(timeout=12.0, headers={"User-Agent": "quant-desk/1.0"}) as client:
+        async def binance_spot():
+            t = (await client.get("https://data-api.binance.vision/api/v3/ticker/24hr", params={"symbol": sym})).json()
+            b = (await client.get("https://data-api.binance.vision/api/v3/ticker/bookTicker", params={"symbol": sym})).json()
+            return {
+                "price": float(t.get("lastPrice") or 0),
+                "bid": float(b.get("bidPrice") or 0),
+                "ask": float(b.get("askPrice") or 0),
+                "volume_24h": float(t.get("quoteVolume") or 0),
+                "source": "binance-spot",
+            }
+
+        async def binance_perp():
+            pi = (await client.get("https://fapi.binance.com/fapi/v1/premiumIndex", params={"symbol": sym})).json()
+            oi = (await client.get("https://fapi.binance.com/fapi/v1/openInterest", params={"symbol": sym})).json()
+            mark = float(pi.get("markPrice") or 0)
+            return {
+                "price": mark,
+                "index": float(pi.get("indexPrice") or 0),
+                "funding_rate": float(pi.get("lastFundingRate") or 0),
+                "next_funding_time": pi.get("nextFundingTime"),
+                "oi_usd": round(float(oi.get("openInterest") or 0) * mark),
+                "source": "binance-fapi",
+            }
+
+        async def coinbase():
+            t = (await client.get(f"{COINBASE_BASE}/products/{base}-USD/ticker")).json()
+            s = (await client.get(f"{COINBASE_BASE}/products/{base}-USD/stats")).json()
+            price = float(t.get("price") or 0)
+            return {
+                "price": price,
+                "bid": float(t.get("bid") or 0),
+                "ask": float(t.get("ask") or 0),
+                "volume_24h": round(float(s.get("volume") or 0) * price),
+                "source": "coinbase-spot",
+            }
+
+        async def bybit():
+            t = (await client.get(f"{BYBIT_BASE}/v5/market/tickers",
+                                 params={"category": "linear", "symbol": sym})).json()
+            d = ((t.get("result") or {}).get("list") or [{}])[0]
+            return {
+                "price": float(d.get("lastPrice") or 0),
+                "bid": float(d.get("bid1Price") or 0),
+                "ask": float(d.get("ask1Price") or 0),
+                "funding_rate": float(d.get("fundingRate") or 0),
+                "oi_usd": float(d.get("openInterestValue") or 0),
+                "volume_24h": float(d.get("turnover24h") or 0),
+                "source": "bybit-linear",
+            }
+
+        async def okx():
+            t = (await client.get(f"{OKX_BASE}/api/v5/market/ticker", params={"instId": inst})).json()
+            d = (t.get("data") or [{}])[0]
+            last = float(d.get("last") or 0)
+            fr = (await client.get(f"{OKX_BASE}/api/v5/public/funding-rate", params={"instId": inst})).json()
+            oi = (await client.get(f"{OKX_BASE}/api/v5/public/open-interest",
+                                   params={"instType": "SWAP", "instId": inst})).json()
+            o = (oi.get("data") or [{}])[0]
+            return {
+                "price": last,
+                "bid": float(d.get("bidPx") or 0),
+                "ask": float(d.get("askPx") or 0),
+                "funding_rate": float(((fr.get("data") or [{}])[0]).get("fundingRate") or 0),
+                "oi_usd": round(float(o.get("oiCcy") or 0) * last),
+                "source": "okx-swap",
+            }
+
+        async def hyperliquid():
+            data = (await client.post(HL_INFO, json={"type": "metaAndAssetCtxs"})).json()
+            universe = (data[0] or {}).get("universe") or []
+            ctxs = data[1] or []
+            idx = next((i for i, u in enumerate(universe)
+                        if str(u.get("name") or "").upper() == base), None)
+            if idx is None or idx >= len(ctxs):
+                return {"error": f"{base} not listed on Hyperliquid"}
+            c = ctxs[idx]
+            mark = float(c.get("markPx") or c.get("midPx") or 0)
+            return {
+                "price": mark,
+                "mark": mark,
+                "mid": float(c.get("midPx") or mark),
+                "oracle": float(c.get("oraclePx") or 0),
+                "funding_rate": float(c.get("funding") or 0),
+                "funding_interval": "1h",
+                "oi_usd": round(float(c.get("openInterest") or 0) * mark),
+                "volume_24h": float(c.get("dayNtlVlm") or 0),
+                "source": "hyperliquid",
+            }
+
+        names = ["binance_spot", "binance_perp", "coinbase", "bybit", "okx", "hyperliquid"]
+        rows = await asyncio.gather(
+            binance_spot(), binance_perp(), coinbase(), bybit(), okx(), hyperliquid(),
+            return_exceptions=True,
+        )
+
+    for name, row in zip(names, rows):
+        if isinstance(row, Exception):
+            out["venues"][name] = {"error": str(row)[:160]}
+        else:
+            out["venues"][name] = row
+
+    def px(name: str) -> Optional[float]:
+        v = out["venues"].get(name) or {}
+        try:
+            value = float(v.get("price") or 0)
+            return value or None
+        except Exception:
+            return None
+
+    bspot, bperp, cb, hl = px("binance_spot"), px("binance_perp"), px("coinbase"), px("hyperliquid")
+    bids = [float(v.get("bid") or 0) for v in out["venues"].values() if v.get("bid")]
+    asks = [float(v.get("ask") or 0) for v in out["venues"].values() if v.get("ask")]
+    best_bid = max(bids) if bids else None
+    best_ask = min(asks) if asks else None
+    mid = ((best_bid + best_ask) / 2.0) if best_bid and best_ask else None
+    out["cross"] = {
+        "coinbase_premium_pct": round((cb / bspot - 1.0) * 100.0, 4) if cb and bspot else None,
+        "hyperliquid_premium_pct": round((hl / bperp - 1.0) * 100.0, 4) if hl and bperp else None,
+        "best_bid": best_bid,
+        "best_ask": best_ask,
+        "spread_pct": round((best_ask - best_bid) / mid * 100.0, 4) if best_bid and best_ask and mid else None,
+        "reporting": sum(1 for v in out["venues"].values() if v.get("price")),
+    }
+    _market_cache[cache_key] = (now, out)
+    return out
+
+
+@app.get("/cvd")
+async def cvd(symbol: str = "BTCUSDT", interval: str = "5m", limit: int = 96):
+    """CVD from Binance candles plus live tape delta from Binance, Coinbase and Hyperliquid."""
+    sym = _norm_symbol(symbol)
+    base = _base_asset(sym)
+    if interval not in VALID_INTERVALS:
+        interval = "5m"
+    limit = max(12, min(limit, 500))
+    now = time.time()
+    cache_key = f"cvd:{sym}:{interval}:{limit}"
+    cached = _market_cache.get(cache_key)
+    if cached and now - cached[0] < 15:
+        return cached[1]
+
+    out: Dict[str, Any] = {
+        "symbol": sym, "base": base, "interval": interval, "as_of": _now_iso(),
+        "source": "binance-fapi + coinbase + hyperliquid",
+        "series": [], "summary": {}, "venues": {},
+    }
+
+    def tape(rows: list, price_key: str, size_key: str, side_key: str) -> Dict[str, Any]:
+        buy = sell = 0.0
+        count = 0
+        for t in rows:
+            try:
+                notional = float(t.get(price_key) or 0) * float(t.get(size_key) or 0)
+            except Exception:
+                continue
+            side = t.get(side_key)
+            if side is None or notional <= 0:
+                continue
+            count += 1
+            if side:
+                buy += notional
+            else:
+                sell += notional
+        total = buy + sell
+        return {
+            "trades": count,
+            "buy_usd": round(buy),
+            "sell_usd": round(sell),
+            "delta_usd": round(buy - sell),
+            "cvd_usd": round(buy - sell),
+            "buy_ratio": round(buy / total, 4) if total else None,
+        }
+
+    async with httpx.AsyncClient(timeout=20.0, headers={"User-Agent": "quant-desk/1.0"}) as client:
+        async def binance_candles():
+            r = await client.get("https://fapi.binance.com/fapi/v1/klines",
+                                 params={"symbol": sym, "interval": interval, "limit": limit})
+            if r.status_code >= 400:
+                r = await client.get(f"{BINANCE_BASE}/api/v3/klines",
+                                     params={"symbol": sym, "interval": interval, "limit": limit})
+            return r.json()
+
+        async def binance_tape():
+            rows = (await client.get("https://fapi.binance.com/fapi/v1/aggTrades",
+                                     params={"symbol": sym, "limit": 1000})).json()
+            # m=true means the buyer was the maker, so the seller was the aggressor.
+            return tape(rows, "p", "q", "m") if isinstance(rows, list) else {"error": "unavailable"}
+
+        async def coinbase_tape():
+            rows = (await client.get(f"{COINBASE_BASE}/products/{base}-USD/trades",
+                                     params={"limit": 1000})).json()
+            # side is "buy" / "sell"
+            mapped = [{"p": r.get("price"), "q": r.get("size"), "b": r.get("side") == "buy"}
+                      for r in rows if isinstance(r, dict)]
+            return tape(mapped, "p", "q", "b")
+
+        async def hyperliquid_tape():
+            rows = (await client.post(HL_INFO, json={"type": "trades", "coin": base})).json()
+            if not isinstance(rows, list):
+                return {"error": "unavailable"}
+            # B = buy aggressor, A = sell aggressor
+            mapped = [{"p": r.get("px"), "q": r.get("sz"), "b": r.get("side") == "B"}
+                      for r in rows if isinstance(r, dict)]
+            return tape(mapped, "p", "q", "b")
+
+        names = ["binance_candles", "binance_tape", "coinbase_tape", "hyperliquid_tape"]
+        rows = await asyncio.gather(
+            binance_candles(), binance_tape(), coinbase_tape(), hyperliquid_tape(),
+            return_exceptions=True,
+        )
+
+    klines = rows[0] if isinstance(rows[0], list) else []
+    cumulative = 0.0
+    total_vol = 0.0
+    total_buy = 0.0
+    series = []
+    for k in klines:
+        try:
+            close = float(k[4])
+            vol = float(k[5])
+            taker_buy = float(k[9])
+            delta_base = (2.0 * taker_buy) - vol
+            delta_usd = delta_base * close
+            cumulative += delta_usd
+            total_vol += vol
+            total_buy += taker_buy
+            series.append({
+                "t": int(k[0]),
+                "close": close,
+                "volume_usd": round(vol * close),
+                "delta_usd": round(delta_usd),
+                "cvd_usd": round(cumulative),
+            })
+        except Exception:
+            continue
+
+    out["series"] = series
+    if series:
+        first, last = series[0], series[-1]
+        price_chg = ((last["close"] / first["close"]) - 1.0) * 100.0 if first["close"] else 0.0
+        cvd_chg = last["cvd_usd"] - first["cvd_usd"]
+        if price_chg > 0.05 and cvd_chg < 0:
+            divergence = "bearish_divergence"
+        elif price_chg < -0.05 and cvd_chg > 0:
+            divergence = "bullish_divergence"
+        elif (price_chg >= 0 and cvd_chg >= 0) or (price_chg <= 0 and cvd_chg <= 0):
+            divergence = "confirmed"
+        else:
+            divergence = "neutral"
+        out["summary"] = {
+            "bars": len(series),
+            "cvd_usd": last["cvd_usd"],
+            "delta_usd": last["delta_usd"],
+            "cvd_change_usd": round(cvd_chg),
+            "price_change_pct": round(price_chg, 3),
+            "buy_ratio": round(total_buy / total_vol, 4) if total_vol else None,
+            "divergence": divergence,
+            "slope_per_bar": round(cvd_chg / max(1, len(series) - 1)),
+        }
+    else:
+        out["summary"] = {"error": "candle CVD unavailable"}
+
+    for name, row in zip(["binance", "coinbase", "hyperliquid"], rows[1:]):
+        if isinstance(row, Exception):
+            out["venues"][name] = {"error": str(row)[:160]}
+        else:
+            out["venues"][name] = row
+
+    _market_cache[cache_key] = (now, out)
     return out
 
 
