@@ -40,7 +40,10 @@ const PricingPage: React.FC = () => {
   const startCheckout = (tier: Exclude<Plan, 'free'>) => {
     const href = linkFor(tier);
     trackEvent('checkout_click', { tier, billing, has_link: !!href });
-    if (!href) { window.location.href = '/contact?topic=billing'; return; }
+    if (!href) {
+      window.location.href = `/contact?topic=billing&plan=${encodeURIComponent(tier)}&billing=${billing}`;
+      return;
+    }
     window.open(href, '_blank', 'noopener,noreferrer');
   };
 

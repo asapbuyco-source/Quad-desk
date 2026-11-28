@@ -89,6 +89,23 @@
   const form = document.getElementById('contact-form');
   const statusEl = document.getElementById('status');
   const send = document.getElementById('send');
+
+  // Prefill billing requests coming from the pricing page.
+  const params = new URLSearchParams(location.search);
+  const topicParam = params.get('topic');
+  if (topicParam) {
+    const select = document.getElementById('topic');
+    if (select && [...select.options].some(o => o.value === topicParam)) select.value = topicParam;
+  }
+  const planParam = params.get('plan');
+  if (planParam) {
+    const billing = params.get('billing') || 'monthly';
+    const message = document.getElementById('message');
+    if (message && !message.value) {
+      message.value = `I want to start the ${planParam} plan (${billing} billing). Please send me the checkout details and confirm what is included.`;
+    }
+  }
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     statusEl.className = 'status';
