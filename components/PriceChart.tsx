@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { CandleData, TradeSignal, PriceLevel, LiquidityState, RegimeState, PeriodType, BotTrade, BotSettingsState } from '../types';
-import { PanelRight, Rocket, Loader2, Clock, X, GripVertical, ChevronDown, ChevronUp, Maximize2, Minimize2, Bot } from 'lucide-react';
+import { PanelRight, Rocket, Loader2, Clock, X, GripVertical, ChevronDown, ChevronUp, Maximize2, Minimize2, Bot, RotateCcw } from 'lucide-react';
 import { useLightweightChart } from '../hooks/useChart';
 import { useChartDrawings, DrawingPoint } from '../hooks/useChartDrawings';
 import { DrawingToolbar } from './DrawingToolbar';
@@ -62,6 +62,7 @@ const PriceChart: React.FC<PriceChartProps> = ({
     const chartContainerRef = useRef<HTMLDivElement>(null);
     const chart = useLightweightChart(chartContainerRef);
     const prevDataLenRef = useRef(0);
+    const hasSetOptionRef = useRef(false);
 
     // Verdict panel state
     const [verdictVisible, setVerdictVisible] = useState(false);
@@ -87,6 +88,7 @@ const PriceChart: React.FC<PriceChartProps> = ({
         completeDrawing,
         deleteSelected,
         clearAll,
+        cancelDrawing,
         isDrawing
     } = useChartDrawings();
 
@@ -108,8 +110,9 @@ const PriceChart: React.FC<PriceChartProps> = ({
         }
     }, [chart]);
 
-    const handleChartMouseDown = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    const handleChartPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
         if (activeTool === 'select') return;
+        if ((e.target as HTMLElement)?.closest?.('[data-chart-ui]')) return;
         const pt = getChartPoint(e);
         if (!pt) return;
 
@@ -120,12 +123,95 @@ const PriceChart: React.FC<PriceChartProps> = ({
         }
     }, [activeTool, isDrawing, getChartPoint, startDrawing, completeDrawing]);
 
-    const handleChartMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    const handleChartPointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
         if (!isDrawing) return;
         const pt = getChartPoint(e);
         if (!pt) return;
         previewDrawing(pt);
     }, [isDrawing, getChartPoint, previewDrawing]);
+
+    // Hit-test saved drawings in pixel space so Select can actually pick them.
+    const pickDrawingAt = useCallback((clientX: number, clientY: number): string | null => {
+        if (!chart || !chartContainerRef.current) return null;
+        const rect = chartContainerRef.current.getBoundingClientRect();
+        const px = clientX - rect.left;
+        const py = clientY - rect.top;
+        const toPx = (p: DrawingPoint): { x: number; y: number } | null => {
+            try {
+                const c = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [p.time, p.price]);
+                return c && !isNaN(c[0]) && !isNaN(c[1]) ? { x: c[0], y: c[1] } : null;
+            } catch { return null; }
+        };
+        const segDist = (p: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }) => {
+            const dx = b.x - a.x, dy = b.y - a.y;
+            const len = dx * dx + dy * dy;
+            if (!len) return Math.hypot(p.x - a.x, p.y - a.y);
+            const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len));
+            return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+        };
+
+        let best: string | null = null;
+        let bestDist = 12;
+        for (const d of drawings) {
+            const pts = d.points.map(toPx).filter(Boolean) as { x: number; y: number }[];
+            if (!pts.length) continue;
+            let dist = Infinity;
+            if (d.type === 'hline') dist = Math.abs(py - pts[0].y);
+            else if (d.type === 'vline') dist = Math.abs(px - pts[0].x);
+            else if (d.type === 'text') dist = Math.hypot(px - pts[0].x, py - pts[0].y);
+            else if (d.type === 'rect' && pts.length > 1) {
+                const a = pts[0], b = pts[1];
+                const inside = px >= Math.min(a.x, b.x) - 5 && px <= Math.max(a.x, b.x) + 5
+                    && py >= Math.min(a.y, b.y) - 5 && py <= Math.max(a.y, b.y) + 5;
+                dist = inside ? 0 : Math.min(
+                    segDist({ x: px, y: py }, a, { x: b.x, y: a.y }),
+                    segDist({ x: px, y: py }, a, { x: a.x, y: b.y }),
+                    segDist({ x: px, y: py }, b, { x: b.x, y: a.y }),
+                    segDist({ x: px, y: py }, b, { x: a.x, y: b.y }),
+                );
+            } else if (pts.length > 1) {
+                dist = segDist({ x: px, y: py }, pts[0], pts[1]);
+            }
+            if (dist < bestDist) { bestDist = dist; best = d.id; }
+        }
+        return best;
+    }, [chart, drawings]);
+
+    useEffect(() => {
+        if (!chart) return;
+        const onClick = (params: any) => {
+            if (activeTool !== 'select') return;
+            const ev = params?.event?.event;
+            if (ev?.clientX == null || ev?.clientY == null) return;
+            setSelectedId(pickDrawingAt(ev.clientX, ev.clientY));
+        };
+        chart.on('click', onClick);
+        return () => { chart.off('click', onClick); };
+    }, [chart, activeTool, pickDrawingAt, setSelectedId]);
+
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            const tag = (e.target as HTMLElement | null)?.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement | null)?.isContentEditable) return;
+            if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId) {
+                e.preventDefault();
+                deleteSelected();
+            } else if (e.key === 'Escape') {
+                cancelDrawing();
+                setActiveTool('select');
+            }
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [selectedId, deleteSelected, cancelDrawing, setActiveTool]);
+
+    const handleChartContextMenu = (e: React.MouseEvent<HTMLDivElement>) => {
+        if (activeTool === 'select') return;
+        if ((e.target as HTMLElement)?.closest?.('[data-chart-ui]')) return;
+        e.preventDefault();
+        cancelDrawing();
+        setActiveTool('select');
+    };
 
     useEffect(() => {
         if (aiScanResult && aiScanResult !== prevScanResultRef.current) {
@@ -360,6 +446,12 @@ const PriceChart: React.FC<PriceChartProps> = ({
             series[0].markPoint.data.push(...bosMarks);
         }
 
+        // Preserve the user's pan/zoom across live data updates.
+        let prevZoom: any = null;
+        try { prevZoom = chart.getOption()?.dataZoom?.[0] || null; } catch { /* ignore */ }
+        const zoomStart = prevZoom?.start ?? (data.length > 60 ? 50 : 0);
+        const zoomEnd = prevZoom?.end ?? 100;
+
         const option: any = {
             backgroundColor: 'transparent',
             animation: data.length < 50,
@@ -367,17 +459,18 @@ const PriceChart: React.FC<PriceChartProps> = ({
                 {
                     type: 'inside',
                     xAxisIndex: [0, 1],
-                    start: data.length > 60 ? 50 : 0,
-                    end: 100,
+                    start: zoomStart,
+                    end: zoomEnd,
                     zoomOnMouseWheel: true,
-                    moveOnMouseMove: true,
+                    moveOnMouseMove: activeTool === 'select',
                     moveOnMouseWheel: false,
+                    zoomOnTouch: activeTool === 'select',
                 },
                 {
                     type: 'slider',
                     xAxisIndex: [0, 1],
-                    start: data.length > 60 ? 50 : 0,
-                    end: 100,
+                    start: zoomStart,
+                    end: zoomEnd,
                     height: 18,
                     bottom: 6,
                     borderColor: 'rgba(255,255,255,0.06)',
@@ -481,10 +574,11 @@ const PriceChart: React.FC<PriceChartProps> = ({
             series,
         };
 
-        // Only full replace if data array changed significantly, else merge
-        const isFullReplace = data.length !== prevDataLenRef.current;
+        // Only full replace on the first render; later merges preserve pan/zoom.
+        const isFirst = !hasSetOptionRef.current;
         prevDataLenRef.current = data.length;
-        chart.setOption(option, { notMerge: !isFullReplace });
+        hasSetOptionRef.current = true;
+        chart.setOption(option, { notMerge: isFirst, lazyUpdate: true });
 
         // Tooltip listener
         const onMouseOver = (params: any) => {
@@ -512,7 +606,7 @@ const PriceChart: React.FC<PriceChartProps> = ({
             chart.off('mouseout', onMouseOut);
             chart.off('globalout', onMouseOut);
         };
-    }, [chart, data, showZScore, showSignals, showLevels, signals, levels, liquidity, botTrades, interval]);
+    }, [chart, data, showZScore, showSignals, showLevels, signals, levels, liquidity, botTrades, interval, activeTool]);
 
     // Adapt hovered volume from original data for tooltip display
     const hoveredWithVolume = useMemo(() => {
@@ -561,10 +655,22 @@ const PriceChart: React.FC<PriceChartProps> = ({
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">
+                    {chart && (
+                        <button
+                            onClick={() => chart.dispatchAction({ type: 'dataZoom', start: 0, end: 100 })}
+                            title="Reset zoom"
+                            aria-label="Reset chart zoom"
+                            className="p-1.5 rounded-full text-slate-500 hover:text-white hover:bg-white/5 transition-colors"
+                        >
+                            <RotateCcw size={14} />
+                        </button>
+                    )}
                     {onScan && (
                         <button
                             onClick={onScan}
                             disabled={isScanning}
+                            title="Run AI scan"
+                            aria-label="Run AI scan"
                             className={`
                                 flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[9px] font-bold uppercase tracking-wide transition-all border
                                 ${isScanning
@@ -579,6 +685,8 @@ const PriceChart: React.FC<PriceChartProps> = ({
                     {onToggleSidePanel && (
                         <button
                             onClick={onToggleSidePanel}
+                            title={isSidePanelOpen ? 'Hide volume profile' : 'Show volume profile'}
+                            aria-label={isSidePanelOpen ? 'Hide volume profile' : 'Show volume profile'}
                             className={`p-1.5 rounded-full text-[9px] font-bold transition-all border ${isSidePanelOpen ? 'bg-brand-accent/20 text-brand-accent border-brand-accent/30' : 'text-zinc-500 hover:text-zinc-300 border-transparent hover:bg-white/5'}`}
                         >
                             <PanelRight size={14} />
@@ -589,9 +697,11 @@ const PriceChart: React.FC<PriceChartProps> = ({
 
             <div 
                 className={`flex-1 w-full min-h-0 relative ${activeTool !== 'select' ? 'cursor-crosshair' : ''}`} 
+                style={{ touchAction: activeTool === 'select' ? 'auto' : 'none' }}
                 onClick={clearHover}
-                onMouseDown={handleChartMouseDown}
-                onMouseMove={handleChartMouseMove}
+                onPointerDown={handleChartPointerDown}
+                onPointerMove={handleChartPointerMove}
+                onContextMenu={handleChartContextMenu}
             >
                 <div ref={chartContainerRef} className="w-full h-full" />
 
@@ -664,6 +774,7 @@ const PriceChart: React.FC<PriceChartProps> = ({
                         return (
                             <div
                                 ref={verdictPanelRef}
+                                data-chart-ui="true"
                                 style={{ left: verdictPos.x, top: verdictPos.y, width: verdictExpanded ? 340 : 260, zIndex: 60 }}
                                 className={`absolute select-none rounded-xl border border-white/10 bg-[#0a0a0f]/95 backdrop-blur-xl ${glow} flex flex-col overflow-hidden`}
                             >

@@ -49,7 +49,10 @@ export const DrawingToolbar: React.FC<DrawingToolbarProps> = ({
   drawingCount,
 }) => {
   return (
-    <div className="absolute left-3 top-16 z-30 flex flex-col gap-1 bg-[#09090b]/90 backdrop-blur-md p-1.5 rounded-xl border border-white/10 shadow-2xl transition-all">
+    <div
+      data-chart-ui="true"
+      className="absolute left-3 top-16 z-30 flex flex-col gap-1 bg-[#09090b]/90 backdrop-blur-md p-1.5 rounded-xl border border-white/10 shadow-2xl transition-all"
+    >
       {/* Tool Selector Buttons */}
       <div className="flex flex-col gap-0.5">
         {TOOLS.map(({ tool, label, icon }) => {
@@ -57,8 +60,10 @@ export const DrawingToolbar: React.FC<DrawingToolbarProps> = ({
           return (
             <button
               key={tool}
+              type="button"
               onClick={() => onSelectTool(tool)}
-              title={label}
+              aria-label={label}
+              aria-pressed={isActive}
               className={`p-1.5 rounded-lg transition-all flex items-center justify-center relative group ${
                 isActive 
                   ? 'bg-brand-accent text-white shadow-md shadow-brand-accent/30' 
@@ -66,8 +71,8 @@ export const DrawingToolbar: React.FC<DrawingToolbarProps> = ({
               }`}
             >
               {icon}
-              {/* Tooltip on Hover */}
-              <span className="absolute left-full ml-2 px-2 py-0.5 rounded bg-zinc-900 border border-white/10 text-[10px] text-zinc-300 font-medium whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
+              {/* Tooltip on hover / focus / touch press */}
+              <span className="absolute left-full ml-2 px-2 py-0.5 rounded bg-zinc-900 border border-white/10 text-[10px] text-zinc-300 font-medium whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 group-focus-visible:opacity-100 group-active:opacity-100 transition-opacity z-50">
                 {label}
               </span>
             </button>

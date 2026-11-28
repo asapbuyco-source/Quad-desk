@@ -4,6 +4,7 @@ import PriceChart from './PriceChart';
 import VolumeProfile from './VolumeProfile';
 import PeriodSelector from './PeriodSelector';
 import { motion as m, AnimatePresence } from 'framer-motion';
+import { Sparkles, Layers, Zap } from 'lucide-react';
 import { useStore } from '../store';
 import { PeriodType } from '../types';
 import { runGroqAnalysis } from '../utils/groq';
@@ -184,47 +185,50 @@ const ChartingView: React.FC<ChartingViewProps> = ({ currentPeriod: propCurrentP
                 onIntervalChange={setChartInterval}
                 currentPeriod={currentPeriod} // Pass period type to chart
             >
-                <div className="flex gap-1.5 bg-zinc-900/50 p-0.5 rounded-full border border-white/5 items-center overflow-x-auto scrollbar-hide max-w-full">
+                <div className="flex gap-1 bg-zinc-900/50 p-0.5 rounded-full border border-white/5 items-center overflow-x-auto scrollbar-hide max-w-full">
                     <button
                         onClick={() => toggleLayer('zScore')}
+                        title={layers.zScore ? 'Hide AI bands' : 'Show AI bands'}
+                        aria-label={layers.zScore ? 'Hide AI bands' : 'Show AI bands'}
+                        aria-pressed={layers.zScore}
                         className={`
-                            flex items-center gap-1.5 px-2 py-1 rounded-full text-[9px] font-bold transition-all border whitespace-nowrap min-w-fit
+                            flex h-7 w-7 items-center justify-center rounded-full transition-all border
                             ${layers.zScore 
                                 ? 'bg-brand-accent/20 text-brand-accent border-brand-accent/30 shadow-[0_0_10px_rgba(59,130,246,0.2)]' 
-                                : 'bg-transparent text-slate-500 border-transparent hover:bg-white/5'}
+                                : 'bg-transparent text-slate-500 border-transparent hover:bg-white/5 hover:text-slate-300'}
                         `}
                     >
-                        <div className={`w-1 h-1 rounded-full ${layers.zScore ? 'bg-brand-accent' : 'bg-slate-600'}`}></div>
-                        <span className="hidden sm:inline">AI BANDS</span>
-                        <span className="sm:hidden">AI</span>
+                        <Sparkles size={12} />
                     </button>
                     
                     <button
                         onClick={() => toggleLayer('levels')}
+                        title={layers.levels ? 'Hide levels' : 'Show levels'}
+                        aria-label={layers.levels ? 'Hide levels' : 'Show levels'}
+                        aria-pressed={layers.levels}
                         className={`
-                            flex items-center gap-1.5 px-2 py-1 rounded-full text-[9px] font-bold transition-all border whitespace-nowrap min-w-fit
+                            flex h-7 w-7 items-center justify-center rounded-full transition-all border
                             ${layers.levels 
                                 ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30 shadow-[0_0_10px_rgba(16,185,129,0.2)]' 
-                                : 'bg-transparent text-slate-500 border-transparent hover:bg-white/5'}
+                                : 'bg-transparent text-slate-500 border-transparent hover:bg-white/5 hover:text-slate-300'}
                         `}
                     >
-                        <div className={`w-1 h-1 rounded-full ${layers.levels ? 'bg-emerald-500' : 'bg-slate-600'}`}></div>
-                        <span className="hidden sm:inline">LEVELS</span>
-                        <span className="sm:hidden">LVL</span>
+                        <Layers size={12} />
                     </button>
 
                     <button
                         onClick={() => toggleLayer('signals')}
+                        title={layers.signals ? 'Hide signals' : 'Show signals'}
+                        aria-label={layers.signals ? 'Hide signals' : 'Show signals'}
+                        aria-pressed={layers.signals}
                         className={`
-                            flex items-center gap-1.5 px-2 py-1 rounded-full text-[9px] font-bold transition-all border whitespace-nowrap min-w-fit
+                            flex h-7 w-7 items-center justify-center rounded-full transition-all border
                             ${layers.signals 
                                 ? 'bg-amber-500/20 text-amber-400 border-amber-500/30 shadow-[0_0_10px_rgba(245,158,11,0.2)]' 
-                                : 'bg-transparent text-slate-500 border-transparent hover:bg-white/5'}
+                                : 'bg-transparent text-slate-500 border-transparent hover:bg-white/5 hover:text-slate-300'}
                         `}
                     >
-                        <div className={`w-1 h-1 rounded-full ${layers.signals ? 'bg-amber-500' : 'bg-slate-600'}`}></div>
-                        <span className="hidden sm:inline">SIGNALS</span>
-                        <span className="sm:hidden">SIG</span>
+                        <Zap size={12} />
                     </button>
 
                     {/* Separator */}
