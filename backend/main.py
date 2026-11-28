@@ -10,6 +10,7 @@ import psutil
 import numpy as np
 import pandas as pd
 import httpx
+import jwt
 import ccxt.async_support as ccxt
 from collections import deque, defaultdict
 from datetime import datetime, timedelta
@@ -68,6 +69,14 @@ FRED_API_KEY = os.getenv("FRED_API_KEY")             # macro economic series
 FRONTEND_URL = os.getenv("FRONTEND_URL", "https://quandesk.netlify.app")
 BACKEND_API_KEY = os.getenv("BACKEND_API_KEY")
 ADMIN_API_KEY = os.getenv("ADMIN_API_KEY")
+FIREBASE_PROJECT_ID = os.getenv("FIREBASE_PROJECT_ID", "quantdesk-6bcd0")
+ADMIN_EMAILS = {
+    e.strip().lower()
+    for e in os.getenv("ADMIN_EMAILS", "asapbuyco@gmail.com").split(",")
+    if e.strip()
+}
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 
 if not BACKEND_API_KEY:
     raise RuntimeError(
@@ -76,6 +85,9 @@ if not BACKEND_API_KEY:
     )
 if not ADMIN_API_KEY:
     ADMIN_API_KEY = BACKEND_API_KEY  # fallback: same key, not a hardcoded string
+
+if not GROQ_API_KEY:
+    logger.warning("GROQ_API_KEY not set — AI endpoints will return 503.")
 
 _genai_client = None
 if GEMINI_API_KEY:
@@ -435,51 +447,113 @@ MAX_AI_REQUESTS_PER_MIN = 10
 request_counts = defaultdict(list)
 ai_request_counts = defaultdict(list)
 
+_FIREBASE_CERT_CACHE: Dict[str, Any] = {"at": 0.0, "certs": {}}
+
+
+async def _firebase_certs() -> Dict[str, str]:
+    """Google public certs for Firebase ID tokens, cached for an hour."""
+    if _FIREBASE_CERT_CACHE["certs"] and time.time() - _FIREBASE_CERT_CACHE["at"] < 3600:
+        return _FIREBASE_CERT_CACHE["certs"]
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            r = await client.get(
+                "https://www.googleapis.com/robot/v1/metadata/x509/"
+                "securetoken@system.gserviceaccount.com"
+            )
+            if r.status_code == 200:
+                _FIREBASE_CERT_CACHE["certs"] = r.json()
+                _FIREBASE_CERT_CACHE["at"] = time.time()
+    except Exception as e:
+        logger.warning(f"[auth] cert fetch failed: {e}")
+    return _FIREBASE_CERT_CACHE["certs"]
+
+
+async def _verify_firebase(request: Request):
+    """Return (claims, raw_token) for a valid Firebase ID token, else (None, None)."""
+    header = request.headers.get("Authorization", "")
+    if not header.lower().startswith("bearer "):
+        return None, None
+    token = header[7:].strip()
+    if not token:
+        return None, None
+    try:
+        kid = jwt.get_unverified_header(token).get("kid")
+        certs = await _firebase_certs()
+        cert = certs.get(kid) if kid else None
+        if not cert and certs:
+            cert = next(iter(certs.values()))
+        if not cert:
+            return None, None
+        claims = jwt.decode(
+            token,
+            cert,
+            algorithms=["RS256"],
+            audience=FIREBASE_PROJECT_ID,
+            issuer=f"https://securetoken.google.com/{FIREBASE_PROJECT_ID}",
+            options={"require": ["exp", "iat", "aud", "iss", "sub"]},
+        )
+        return claims, token
+    except Exception as e:
+        logger.warning(f"[auth] invalid token: {e}")
+        return None, None
+
+
+def _is_admin_claims(claims: Optional[dict]) -> bool:
+    if not claims:
+        return False
+    if claims.get("admin") is True:
+        return True
+    email = str(claims.get("email") or "").lower()
+    return bool(email and email in ADMIN_EMAILS)
+
+
+def _cors_json(status: int, detail: str, origin: str) -> JSONResponse:
+    response = JSONResponse(status_code=status, content={"detail": detail})
+    if origin in ALLOWED_ORIGINS:
+        response.headers["Access-Control-Allow-Origin"] = origin
+        response.headers["Access-Control-Allow-Credentials"] = "true"
+    return response
+
+
 @app.middleware("http")
 async def security_middleware(request: Request, call_next):
     path = request.url.path
+    origin = request.headers.get("origin", "")
 
-    # ── Always pass OPTIONS (CORS preflight) through ──────────────────────────
-    if request.method == "OPTIONS" or path in ["/health", "/docs", "/openapi.json", "/contact", "/newsletter"]:
+    public_paths = {
+        "/health", "/docs", "/openapi.json", "/contact", "/newsletter",
+        "/alerts/status", "/alerts/evaluate",
+    }
+    if request.method == "OPTIONS" or path in public_paths:
         return await call_next(request)
 
-    # ── AUDIT FIX #4: API Key authentication for all endpoints ─────────
-    # BACKEND_API_KEY was loaded and required at startup but NEVER checked
-    # in this middleware. All endpoints were completely open — anyone could
-    # hit /market-intelligence (burning Gemini quota), /backtest (heavy CPU),
-    # and /analyze/strategy without any authentication.
-    if not path.startswith("/admin/"):
-        api_key = (
-            request.headers.get("X-API-Key")
-            or request.headers.get("Authorization", "").replace("Bearer ", "")
-        )
-        if api_key != BACKEND_API_KEY:
-            origin = request.headers.get("origin", "")
-            response = JSONResponse(
-                status_code=401,
-                content={"detail": "Unauthorized — valid X-API-Key header required."},
-            )
-            if origin in ALLOWED_ORIGINS:
-                response.headers["Access-Control-Allow-Origin"] = origin
-                response.headers["Access-Control-Allow-Credentials"] = "true"
-            return response
+    api_key = (
+        request.headers.get("X-API-Key")
+        or request.headers.get("Authorization", "").replace("Bearer ", "")
+    )
+    claims = None
+    token = None
 
-    # ── Admin endpoints require the admin key ─────────────────────────────────
+    # Admin: real Firebase identity + admin email. No shared key.
     if path.startswith("/admin/"):
-        admin_key = request.headers.get("X-Admin-Key")
-        if not admin_key or admin_key != ADMIN_API_KEY:
-            origin = request.headers.get("origin", "")
-            response = JSONResponse(
-                status_code=403,
-                content={"detail": "Forbidden. Admin access required."},
-            )
-            if origin in ALLOWED_ORIGINS:
-                response.headers["Access-Control-Allow-Origin"] = origin
-                response.headers["Access-Control-Allow-Credentials"] = "true"
-            return response
+        claims, token = await _verify_firebase(request)
+        if not _is_admin_claims(claims):
+            return _cors_json(403, "Forbidden. Admin access required.", origin)
+    # AI: signed-in user; the endpoint enforces the daily quota.
+    elif path.startswith("/ai/"):
+        claims, token = await _verify_firebase(request)
+        if not claims:
+            return _cors_json(401, "Sign in to use the AI.", origin)
+    # Reads are public market data; writes need a signed-in user or server key.
+    elif request.method != "GET":
+        claims, token = await _verify_firebase(request)
+        if not claims and api_key != BACKEND_API_KEY:
+            return _cors_json(401, "Sign in to perform this action.", origin)
 
-    # ── Rate Limiting ─────────────────────────────────────────────────────────
-    # Use X-Forwarded-For to get real client IP behind Railway/Render proxy
+    request.state.firebase_claims = claims
+    request.state.firebase_token = token
+
+    # ── Rate limiting ────────────────────────────────────────────────────────
     xff = request.headers.get("X-Forwarded-For", "")
     client_ip = (
         xff.split(",")[0].strip()
@@ -491,16 +565,16 @@ async def security_middleware(request: Request, call_next):
     request_counts[client_ip] = [t for t in request_counts[client_ip] if now - t < RATE_LIMIT_WINDOW]
     ai_request_counts[client_ip] = [t for t in ai_request_counts[client_ip] if now - t < RATE_LIMIT_WINDOW]
 
-    is_ai = any(kw in path for kw in ["/analyze", "/flow", "/strategy", "/market-intelligence", "/alerts/evaluate"])
+    is_ai = any(kw in path for kw in ["/analyze", "/flow", "/strategy", "/market-intelligence", "/alerts/evaluate", "/ai/"])
     if is_ai:
         if len(ai_request_counts[client_ip]) >= MAX_AI_REQUESTS_PER_MIN:
             logger.warning(f"Rate limit exceeded (AI) for IP: {client_ip}")
-            return JSONResponse(status_code=429, content={"detail": "Rate limit exceeded for AI endpoints."})
+            return _cors_json(429, "Rate limit exceeded for AI endpoints.", origin)
         ai_request_counts[client_ip].append(now)
     else:
         if len(request_counts[client_ip]) >= MAX_REQUESTS_PER_MIN:
             logger.warning(f"Rate limit exceeded (Standard) for IP: {client_ip}")
-            return JSONResponse(status_code=429, content={"detail": "Rate limit exceeded."})
+            return _cors_json(429, "Rate limit exceeded.", origin)
         request_counts[client_ip].append(now)
 
     return await call_next(request)
@@ -508,6 +582,225 @@ async def security_middleware(request: Request, call_next):
 @app.get("/health")
 async def health_check():
     return {"status": "ok"}
+
+
+# ── Server-side AI (Groq key never reaches the browser) ─────────────────────
+AI_LIMITS = {"free": 5, "starter": 50, "pro": 100, "team": 200}
+_ai_usage: Dict[str, Dict[str, Any]] = {}
+
+
+class AIAnalysisRequest(BaseModel):
+    symbol: str
+    price: float
+    change24h: float
+    regime: str
+    zScore: float
+    bayesian: float
+    rsi: float
+    oiRegime: str
+    oiDelta: float
+    oiRisk: str
+    signal: str
+    pnl: float
+    atr: float
+
+
+class AIAssistantMessage(BaseModel):
+    role: str
+    content: str
+
+
+class AIAssistantRequest(BaseModel):
+    messages: List[AIAssistantMessage]
+    context: str = ""
+
+
+async def _firestore_plan(uid: str, token: Optional[str]) -> str:
+    if not uid:
+        return "free"
+    try:
+        url = (
+            f"https://firestore.googleapis.com/v1/projects/{FIREBASE_PROJECT_ID}"
+            f"/databases/(default)/documents/users/{uid}"
+        )
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            r = await client.get(url, headers={"Authorization": f"Bearer {token}"})
+        if r.status_code != 200:
+            return "free"
+        fields = (r.json() or {}).get("fields") or {}
+        sub = ((fields.get("subscription") or {}).get("mapValue") or {}).get("fields") or {}
+        plan = ((sub.get("plan") or {}).get("stringValue") or "free").lower()
+        return plan if plan in AI_LIMITS else "free"
+    except Exception:
+        return "free"
+
+
+def _consume_ai(uid: str, plan: str, admin: bool):
+    if admin:
+        return True, None, None
+    limit = AI_LIMITS.get(plan, 5)
+    today = datetime.utcnow().strftime("%Y-%m-%d")
+    rec = _ai_usage.get(uid)
+    if not rec or rec.get("day") != today:
+        rec = {"day": today, "count": 0}
+    if rec["count"] >= limit:
+        _ai_usage[uid] = rec
+        return False, limit, 0
+    rec["count"] += 1
+    _ai_usage[uid] = rec
+    return True, limit, max(0, limit - rec["count"])
+
+
+async def _groq_chat(messages: List[Dict[str, str]], temperature: float = 0.3, max_tokens: int = 900) -> str:
+    if not GROQ_API_KEY:
+        raise HTTPException(status_code=503, detail="AI is not configured on the server.")
+    try:
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            r = await client.post(
+                "https://api.groq.com/openai/v1/chat/completions",
+                headers={"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"},
+                json={
+                    "model": GROQ_MODEL,
+                    "messages": messages,
+                    "temperature": temperature,
+                    "max_tokens": max_tokens,
+                    "reasoning_effort": "low",
+                },
+            )
+        if r.status_code >= 400:
+            logger.warning(f"[ai] groq {r.status_code}: {r.text[:240]}")
+            raise HTTPException(status_code=502, detail="The AI provider rejected the request.")
+        data = r.json()
+        return str(((data.get("choices") or [{}])[0].get("message") or {}).get("content") or "")
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.warning(f"[ai] groq exception: {e}")
+        raise HTTPException(status_code=502, detail="Could not reach the AI provider.")
+
+
+def _ai_identity(request: Request):
+    claims = getattr(request.state, "firebase_claims", None) or {}
+    token = getattr(request.state, "firebase_token", None)
+    uid = claims.get("user_id") or claims.get("sub") or ""
+    return claims, token, uid
+
+
+@app.post("/ai/assistant")
+async def ai_assistant(req: AIAssistantRequest, request: Request):
+    claims, token, uid = _ai_identity(request)
+    if not uid:
+        raise HTTPException(status_code=401, detail="Sign in to use the AI.")
+    plan = await _firestore_plan(uid, token)
+    admin = _is_admin_claims(claims)
+    ok, limit, remaining = _consume_ai(uid, plan, admin)
+    if not ok:
+        return JSONResponse(status_code=429, content={
+            "error": f"Daily AI limit reached ({limit} requests). Upgrade for more.",
+            "limit": limit,
+            "remaining": 0,
+        })
+
+    context = (req.context or "")[:24000]
+    system = (
+        "You are the Quant Desk assistant inside a crypto derivatives terminal.\n\n"
+        "Rules:\n"
+        "- Answer questions about the app, its boards, market data and trading concepts.\n"
+        "- Use the DATA block for every number. Never invent prices, funding, OI or liquidations.\n"
+        "- If data is missing or stale, say so plainly.\n"
+        "- No financial advice, no price predictions, no guaranteed outcomes. Explain what the data shows.\n"
+        "- Be concise: under 180 words, bullets when useful, no markdown tables.\n"
+        "- Never use markdown formatting: no asterisks, bold, headings, backticks or code fences. Plain text only; use '- ' for bullets.\n"
+        "- When asked about a page, explain what it shows and read the current DATA value for it.\n"
+        "- DATA includes live cross-venue prices from Binance spot and perp, Coinbase, Bybit, OKX and Hyperliquid. "
+        "Use live_market for venue comparisons, Coinbase premium, spreads and Hyperliquid funding/OI.\n"
+        "- DATA includes CVD: cvd.summary is the candle-based cumulative delta, cvd.recent is the latest bars, "
+        "and cvd.venues is the recent executed-tape delta from Binance, Coinbase and Hyperliquid.\n"
+        "- Name the venue when a number is venue-specific. Never mix Hyperliquid funding with Binance funding "
+        "without saying which venue it is.\n\nDATA:\n"
+        + context
+    )
+    msgs: List[Dict[str, str]] = [{"role": "system", "content": system}]
+    for m in req.messages[-8:]:
+        role = "assistant" if m.role == "assistant" else "user"
+        content = (m.content or "").strip()[:4000]
+        if content:
+            msgs.append({"role": role, "content": content})
+    if len(msgs) == 1:
+        raise HTTPException(status_code=400, detail="Ask a question first.")
+
+    answer = await _groq_chat(msgs, temperature=0.3, max_tokens=900)
+    return {"answer": answer, "plan": plan, "limit": limit, "remaining": remaining}
+
+
+@app.post("/ai/analyze")
+async def ai_analyze(req: AIAnalysisRequest, request: Request):
+    claims, token, uid = _ai_identity(request)
+    if not uid:
+        raise HTTPException(status_code=401, detail="Sign in to use AI analysis.")
+    plan = await _firestore_plan(uid, token)
+    admin = _is_admin_claims(claims)
+    ok, limit, remaining = _consume_ai(uid, plan, admin)
+    if not ok:
+        return JSONResponse(status_code=429, content={
+            "error": f"Daily AI limit reached ({limit} requests). Upgrade for more.",
+            "limit": limit,
+            "remaining": 0,
+        })
+
+    prompt = f"""You are a crypto trading analyst. Analyze this market data and provide a trading decision.
+
+MARKET DATA:
+Symbol: {req.symbol}
+Price: ${req.price:.2f}
+24h Change: {req.change24h:.2f}%
+Regime: {req.regime}
+Z-Score: {req.zScore:.2f}
+Bayesian Confidence: {req.bayesian * 100:.0f}%
+RSI: {req.rsi:.0f}
+OI Regime: {req.oiRegime}
+OI Delta 5m: {req.oiDelta:.2f}%
+OI Risk: {req.oiRisk}
+Current Signal: {req.signal}
+Session PnL: ${req.pnl:.2f}
+ATR: {req.atr * 100:.2f}%
+
+Respond ONLY with valid JSON - no markdown, no explanation outside the JSON:
+{{
+  "verdict": "BUY" | "SELL" | "WAIT",
+  "confidence": 0.0-1.0,
+  "entry_price": number or null,
+  "stop_loss": number or null,
+  "take_profit": number or null,
+  "risk_reward_ratio": number or null,
+  "support": number or null,
+  "resistance": number or null,
+  "analysis": "Concise reasoning (max 250 chars)."
+}}"""
+    content = await _groq_chat(
+        [{"role": "user", "content": prompt}], temperature=0.2, max_tokens=700
+    )
+    match = re.search(r"\{[\s\S]*\}", content)
+    if not match:
+        raise HTTPException(status_code=502, detail="The AI returned an unreadable analysis.")
+    try:
+        parsed = json.loads(match.group(0))
+    except Exception:
+        raise HTTPException(status_code=502, detail="The AI returned invalid JSON.")
+    return {
+        "verdict": parsed.get("verdict") if parsed.get("verdict") in ("BUY", "SELL", "WAIT") else "WAIT",
+        "confidence": max(0.0, min(1.0, float(parsed.get("confidence") or 0))),
+        "entry_price": parsed.get("entry_price"),
+        "stop_loss": parsed.get("stop_loss"),
+        "take_profit": parsed.get("take_profit"),
+        "risk_reward_ratio": parsed.get("risk_reward_ratio"),
+        "support": parsed.get("support"),
+        "resistance": parsed.get("resistance"),
+        "analysis": str(parsed.get("analysis") or "")[:350],
+        "limit": limit,
+        "remaining": remaining,
+    }
+
 
 @app.get("/history")
 async def get_history(symbol: str = Query(..., pattern=r"^[A-Z0-9]{3,12}$"), interval: str = "1m", limit: int = 300):

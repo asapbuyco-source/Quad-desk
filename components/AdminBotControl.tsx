@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useStore } from '../store';
 import { BotSettingsState, BotTrade, BacktestResult } from '../types';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip } from 'recharts';
-import { apiFetch } from '../utils/apiClient';
+import { authedFetch } from '../utils/apiClient';
 import { db } from '../lib/firebase';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 
@@ -254,7 +254,7 @@ const AdminBotControl: React.FC = () => {
   const runBacktest = async () => {
     setBtRunning(true); setBtError(''); setBtResult(null); setBtPage(0);
     try {
-      const resp = await apiFetch('/backtest', {
+      const resp = await authedFetch('/backtest', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ symbol: btSymbol.toUpperCase(), from_date: btFrom, to_date: btTo, risk_pct: botSettings.maxRiskPerTradePct, min_confidence: botSettings.minConfidence, account_size: botSettings.accountSize, interval: btInterval }),

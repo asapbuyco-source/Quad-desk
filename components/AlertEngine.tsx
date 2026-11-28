@@ -1,7 +1,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store';
-import { apiFetch } from '../utils/apiClient';
+import { apiFetch, authedFetch } from '../utils/apiClient';
 import { Zap, Clock, ShieldCheck, Server } from 'lucide-react';
 import { motion as m, AnimatePresence } from 'framer-motion';
 
@@ -129,7 +129,7 @@ const AlertEngine: React.FC = () => {
                         chatId: telegramChatId
                     };
 
-                    const sendRes = await apiFetch('/alerts/send-telegram', {
+                    const sendRes = await authedFetch('/alerts/send-telegram', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(payload)

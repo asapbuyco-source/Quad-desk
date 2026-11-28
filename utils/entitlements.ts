@@ -44,21 +44,20 @@ export const isAdminEmail = (email?: string | null): boolean =>
 export const CHECKOUT_URL: string = (import.meta as any).env?.VITE_CHECKOUT_URL || '';
 export const SALES_EMAIL: string = (import.meta as any).env?.VITE_SALES_EMAIL || '';
 
-const envUrl = (key: string): string => (import.meta as any).env?.[key] || '';
-
 /** Monthly / annual checkout links per tier. Pro falls back to the legacy vars. */
 export const CHECKOUT_URLS: Record<Exclude<Plan, 'free'>, { month: string; year: string }> = {
   starter: {
-    month: envUrl('VITE_CHECKOUT_STARTER') || '',
-    year: envUrl('VITE_CHECKOUT_STARTER_ANNUAL') || '',
+    month: (import.meta as any).env?.VITE_CHECKOUT_STARTER || '',
+    year: (import.meta as any).env?.VITE_CHECKOUT_STARTER_ANNUAL || '',
   },
   pro: {
-    month: envUrl('VITE_CHECKOUT_PRO') || CHECKOUT_URL,
-    year: envUrl('VITE_CHECKOUT_PRO_ANNUAL') || envUrl('VITE_CHECKOUT_URL_ANNUAL') || '',
+    month: (import.meta as any).env?.VITE_CHECKOUT_PRO || CHECKOUT_URL,
+    year: (import.meta as any).env?.VITE_CHECKOUT_PRO_ANNUAL
+      || (import.meta as any).env?.VITE_CHECKOUT_URL_ANNUAL || '',
   },
   team: {
-    month: envUrl('VITE_CHECKOUT_TEAM') || '',
-    year: envUrl('VITE_CHECKOUT_TEAM_ANNUAL') || '',
+    month: (import.meta as any).env?.VITE_CHECKOUT_TEAM || '',
+    year: (import.meta as any).env?.VITE_CHECKOUT_TEAM_ANNUAL || '',
   },
 };
 
@@ -290,23 +289,24 @@ export interface LicenseResult {
   error?: string;
 }
 
-const envIds = (key: string): string[] =>
-  String((import.meta as any).env?.[key] || '')
+const idsFor = (raw?: string): string[] =>
+  String(raw || '')
     .split(',')
     .map(s => s.trim())
     .filter(Boolean);
+
+const STARTER_IDS = idsFor((import.meta as any).env?.VITE_LS_STARTER_VARIANTS);
+const PRO_IDS = idsFor((import.meta as any).env?.VITE_LS_PRO_VARIANTS);
+const TEAM_IDS = idsFor((import.meta as any).env?.VITE_LS_TEAM_VARIANTS);
 
 /** Map a Lemon Squeezy licence to a tier using the product/variant ids. */
 export function tierFromLicense(res: LicenseResult): Exclude<Plan, 'free'> {
   const variant = String(res.variantId ?? '');
   const product = String(res.productId ?? '');
-  const match = (key: string) => {
-    const ids = envIds(key);
-    return ids.includes(variant) || ids.includes(product);
-  };
-  if (match('VITE_LS_STARTER_VARIANTS')) return 'starter';
-  if (match('VITE_LS_TEAM_VARIANTS')) return 'team';
-  if (match('VITE_LS_PRO_VARIANTS')) return 'pro';
+  const match = (ids: string[]) => ids.includes(variant) || ids.includes(product);
+  if (match(STARTER_IDS)) return 'starter';
+  if (match(TEAM_IDS)) return 'team';
+  if (match(PRO_IDS)) return 'pro';
   return 'pro';
 }
 

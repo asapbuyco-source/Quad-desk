@@ -5,12 +5,10 @@ import {
   PLAN_FEATURES, PLAN_LABEL, PRICING, PORTAL_URL, ANNUAL_CHECKOUT_AVAILABLE, isAdminEmail, buildCheckoutUrl, PAYWALL_ENABLED, type Plan,
 } from '../utils/entitlements';
 
-const env = (k: string): string => (import.meta as any).env?.[k] || '';
-
 const REFERRALS = [
-  { id: 'binance', name: 'Binance', blurb: 'USDM perps · deepest liquidity', href: env('VITE_REFERRAL_BINANCE') },
-  { id: 'bybit', name: 'Bybit', blurb: 'Perps + options', href: env('VITE_REFERRAL_BYBIT') },
-  { id: 'okx', name: 'OKX', blurb: 'Perps + spot', href: env('VITE_REFERRAL_OKX') },
+  { id: 'binance', name: 'Binance', blurb: 'USDM perps · deepest liquidity', href: (import.meta as any).env?.VITE_REFERRAL_BINANCE || '' },
+  { id: 'bybit', name: 'Bybit', blurb: 'Perps + options', href: (import.meta as any).env?.VITE_REFERRAL_BYBIT || '' },
+  { id: 'okx', name: 'OKX', blurb: 'Perps + spot', href: (import.meta as any).env?.VITE_REFERRAL_OKX || '' },
 ].filter(r => !!r.href);
 
 const TIERS: Plan[] = ['free', 'starter', 'pro', 'team'];
