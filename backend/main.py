@@ -1412,6 +1412,15 @@ async def live_market(symbol: str = "BTCUSDT"):
         "spread_pct": round((best_ask - best_bid) / mid * 100.0, 4) if best_bid and best_ask and mid else None,
         "reporting": sum(1 for v in out["venues"].values() if v.get("price")),
     }
+    # Cross-venue quotes are asynchronous; use Binance spot for a sane spread.
+    bspot_row = out["venues"].get("binance_spot") or {}
+    try:
+        b_bid = float(bspot_row.get("bid") or 0)
+        b_ask = float(bspot_row.get("ask") or 0)
+        if b_bid and b_ask and b_ask >= b_bid:
+            out["cross"]["spread_pct"] = round((b_ask - b_bid) / ((b_ask + b_bid) / 2) * 100.0, 4)
+    except Exception:
+        pass
     _market_cache[cache_key] = (now, out)
     return out
 
@@ -1474,6 +1483,9 @@ async def cvd(symbol: str = "BTCUSDT", interval: str = "5m", limit: int = 96):
         async def binance_tape():
             rows = (await client.get("https://fapi.binance.com/fapi/v1/aggTrades",
                                      params={"symbol": sym, "limit": 1000})).json()
+            if not isinstance(rows, list):
+                rows = (await client.get("https://data-api.binance.vision/api/v3/aggTrades",
+                                         params={"symbol": sym, "limit": 1000})).json()
             # m=true means the buyer was the maker, so the seller was the aggressor.
             return tape(rows, "p", "q", "m") if isinstance(rows, list) else {"error": "unavailable"}
 
@@ -1486,7 +1498,7 @@ async def cvd(symbol: str = "BTCUSDT", interval: str = "5m", limit: int = 96):
             return tape(mapped, "p", "q", "b")
 
         async def hyperliquid_tape():
-            rows = (await client.post(HL_INFO, json={"type": "trades", "coin": base})).json()
+            rows = (await client.post(HL_INFO, json={"type": "recentTrades", "coin": base})).json()
             if not isinstance(rows, list):
                 return {"error": "unavailable"}
             # B = buy aggressor, A = sell aggressor
