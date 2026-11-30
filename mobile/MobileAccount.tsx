@@ -10,7 +10,7 @@ const LINKS = [
   { label: 'Full web terminal', href: 'https://quantdeskterminal.com' },
 ];
 
-const MobileAccount: React.FC<{ plan: PlanState; onRestore: () => void }> = ({ plan, onRestore }) => {
+const MobileAccount: React.FC<{ plan: PlanState; onRestore: () => void; onPlans: () => void }> = ({ plan, onRestore, onPlans }) => {
   const label = plan.tier === 'desk' ? 'Desk Pro' : plan.tier === 'ai' ? 'AI Pro' : 'Free';
 
   return (
@@ -29,9 +29,14 @@ const MobileAccount: React.FC<{ plan: PlanState; onRestore: () => void }> = ({ p
         <div className="mt-1 text-[10px] text-slate-500">
           {plan.tier === 'free' ? '5 AI questions per day.' : plan.tier === 'ai' ? '100 AI questions per day.' : '200 AI questions per day + full terminal.'}
         </div>
-        <button onClick={onRestore} className="mt-3 flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-[10px] text-slate-300 active:bg-white/5">
-          <RotateCcw size={11} /> Restore purchases
-        </button>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button onClick={onPlans} className="flex items-center gap-1.5 rounded-lg bg-brand-accent px-3 py-1.5 text-[10px] font-bold text-white active:bg-brand-accent/80">
+            <Sparkles size={11} /> {plan.tier === 'free' ? 'Upgrade' : 'View plans'}
+          </button>
+          <button onClick={onRestore} className="flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-[10px] text-slate-300 active:bg-white/5">
+            <RotateCcw size={11} /> Restore purchases
+          </button>
+        </div>
       </div>
 
       <div className="mt-4 overflow-hidden rounded-2xl border border-white/5">

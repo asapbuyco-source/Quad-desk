@@ -1,23 +1,31 @@
 import React, { useEffect, useState } from 'react';
-import { Activity, CreditCard, Sparkles, User } from 'lucide-react';
+import { Activity, Bell, CandlestickChart, Sparkles, User } from 'lucide-react';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import MobileChat from './MobileChat';
+import MobileChart from './MobileChart';
 import MobileMarket from './MobileMarket';
+import MobileAlerts from './MobileAlerts';
 import MobilePlans from './MobilePlans';
 import MobileAccount from './MobileAccount';
 import { getCustomerPlan, initBilling, localPlan, restore, type PlanState } from './billing';
 
-type Tab = 'ai' | 'market' | 'plans' | 'account';
+type Tab = 'ai' | 'chart' | 'market' | 'alerts' | 'plans' | 'account';
 
 const SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'DOGEUSDT'];
 
 const MobileApp: React.FC = () => {
   const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
   const shot = params.get('screenshot');
-  const initialTab: Tab = shot === 'market' ? 'market' : shot === 'plans' ? 'plans' : shot === 'account' ? 'account' : 'ai';
+  const initialTab: Tab =
+    shot === 'market' ? 'market' :
+    shot === 'chart' ? 'chart' :
+    shot === 'alerts' ? 'alerts' :
+    shot === 'plans' ? 'plans' :
+    shot === 'account' ? 'account' : 'ai';
   const [tab, setTab] = useState<Tab>(initialTab);
   const [symbol, setSymbol] = useState('BTCUSDT');
   const [plan, setPlan] = useState<PlanState>(localPlan());
+  const [seed, setSeed] = useState<string>('');
 
   useEffect(() => {
     StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
@@ -47,6 +55,11 @@ const MobileApp: React.FC = () => {
     } catch {
       /* keep current */
     }
+  };
+
+  const askAI = (prompt: string) => {
+    setSeed(prompt);
+    setTab('ai');
   };
 
   const planLabel = plan.tier === 'desk' ? 'Desk Pro' : plan.tier === 'ai' ? 'AI Pro' : 'Free';
@@ -89,19 +102,22 @@ const MobileApp: React.FC = () => {
       </header>
 
       <main className="min-h-0 flex-1">
-        {tab === 'ai' && <MobileChat symbol={symbol} plan={plan} onUpgrade={() => setTab('plans')} />}
+        {tab === 'ai' && <MobileChat symbol={symbol} plan={plan} seed={seed} onUpgrade={() => setTab('plans')} />}
+        {tab === 'chart' && <MobileChart symbol={symbol} onAskAI={askAI} />}
         {tab === 'market' && <MobileMarket symbol={symbol} />}
+        {tab === 'alerts' && <MobileAlerts symbol={symbol} />}
         {tab === 'plans' && <MobilePlans plan={plan} onPlan={setPlan} />}
-        {tab === 'account' && <MobileAccount plan={plan} onRestore={restorePlan} />}
+        {tab === 'account' && <MobileAccount plan={plan} onRestore={restorePlan} onPlans={() => setTab('plans')} />}
       </main>
 
       <nav className="shrink-0 border-t border-white/5 bg-[#09090b]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
-        <div className="grid grid-cols-4">
+        <div className="grid grid-cols-5">
           {([
-            { id: 'ai', label: 'AI', icon: <Sparkles size={18} /> },
-            { id: 'market', label: 'Market', icon: <Activity size={18} /> },
-            { id: 'plans', label: 'Plans', icon: <CreditCard size={18} /> },
-            { id: 'account', label: 'Account', icon: <User size={18} /> },
+            { id: 'ai', label: 'AI', icon: <Sparkles size={17} /> },
+            { id: 'chart', label: 'Chart', icon: <CandlestickChart size={17} /> },
+            { id: 'market', label: 'Market', icon: <Activity size={17} /> },
+            { id: 'alerts', label: 'Alerts', icon: <Bell size={17} /> },
+            { id: 'account', label: 'More', icon: <User size={17} /> },
           ] as { id: Tab; label: string; icon: React.ReactNode }[]).map(item => (
             <button
               key={item.id}

@@ -29,10 +29,11 @@ function readUsage(): { day: string; count: number } {
 interface Props {
   symbol: string;
   plan: PlanState;
+  seed?: string;
   onUpgrade: () => void;
 }
 
-const MobileChat: React.FC<Props> = ({ symbol, plan, onUpgrade }) => {
+const MobileChat: React.FC<Props> = ({ symbol, plan, seed, onUpgrade }) => {
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [messages, setMessages] = useState<AssistantMessage[]>([{
@@ -50,6 +51,10 @@ const MobileChat: React.FC<Props> = ({ symbol, plan, onUpgrade }) => {
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
   }, [messages, busy]);
+
+  useEffect(() => {
+    if (seed) setInput(seed);
+  }, [seed]);
 
   const send = async (text?: string) => {
     const q = (text ?? input).trim();
