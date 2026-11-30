@@ -24,18 +24,19 @@
 <div class="wrap">
   <div class="brand">◆ QUANT DESK</div>
   <h1>Privacy Policy</h1>
-  <p class="muted">Last updated: 6 November 2026</p>
+  <p class="muted">Last updated: 30 November 2026</p>
 
   <h2>1. Who we are</h2>
   <p>Quant Desk ("we", "us") operates this crypto derivatives terminal. Contact: <a href="mailto:support@quantdeskterminal.com">support@quantdeskterminal.com</a>.</p>
 
   <h2>2. What we collect</h2>
   <ul>
-    <li><strong>Account data</strong> — email address, display name and profile photo from Google sign-in (Firebase Authentication).</li>
-    <li><strong>Workspace data</strong> — preferences, watchlists and saved settings stored in Cloud Firestore against your user id.</li>
-    <li><strong>Subscription data</strong> — plan state and, if you activate one, a software licence key. Card details are handled only by our payment provider; we never see them.</li>
-    <li><strong>Device and usage data</strong> — standard server logs (IP address, user agent, timestamps) from our hosting providers, and, where analytics is enabled, aggregated page views.</li>
-    <li><strong>Cookies and local storage</strong> — a session for authentication, a consent preference, and non-essential cookies only if you accept them.</li>
+    <li><strong>Account data</strong> - on the web terminal: email address, display name and profile photo from Google sign-in (Firebase Authentication). The Android app does not require an account.</li>
+    <li><strong>Workspace data</strong> - preferences, watchlists and saved settings stored in Cloud Firestore against your user id.</li>
+    <li><strong>Mobile AI questions</strong> - when you ask the Android assistant a question, the question and a live market snapshot are sent to our AI provider to generate the answer. We do not store the conversation on our servers. Do not include personal, financial or account secrets in a question.</li>
+    <li><strong>Subscription data</strong> - plan state, an anonymous purchase identifier and a software licence key where applicable. Card details are handled only by Google Play or our payment provider; we never see them.</li>
+    <li><strong>Device and usage data</strong> - standard server logs (IP address, user agent, timestamps) from our hosting providers, and, where analytics is enabled, aggregated page views. The Android app stores your AI quota and plan state locally on the device.</li>
+    <li><strong>Cookies and local storage</strong> - a session for authentication, a consent preference, and non-essential cookies only if you accept them.</li>
   </ul>
 
   <h2>3. Why we process it</h2>
@@ -47,7 +48,7 @@
   </ul>
 
   <h2>4. Who processes it</h2>
-  <p>We use service providers acting as processors: Google Firebase (authentication, database), Vercel (hosting and edge network), Render (backend hosting), our payment provider (payments and tax as merchant of record), Resend (email delivery), and optional analytics or advertising providers configured by us. Market data is fetched from public exchange endpoints.</p>
+  <p>We use service providers acting as processors: Google Firebase (authentication, database), Vercel (hosting and edge network), Render (backend hosting), Google Play and RevenueCat (Android subscriptions and purchase validation), our payment provider (web payments and tax as merchant of record), Resend (email delivery), Groq (AI answer generation for the Android assistant), and optional analytics or advertising providers configured by us. Market data is fetched from public exchange endpoints.</p>
 
   <h2>5. Advertising and cookies</h2>
   <p>We may display advertising on public pages (not inside your private workspace). Non-essential cookies and advertising identifiers are used only after you accept them in the consent banner. You can change your choice at any time by clearing site data or using the cookie preference link in the footer.</p>

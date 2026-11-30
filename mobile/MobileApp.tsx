@@ -1,0 +1,123 @@
+import React, { useEffect, useState } from 'react';
+import { Activity, CreditCard, Sparkles, User } from 'lucide-react';
+import { StatusBar, Style } from '@capacitor/status-bar';
+import MobileChat from './MobileChat';
+import MobileMarket from './MobileMarket';
+import MobilePlans from './MobilePlans';
+import MobileAccount from './MobileAccount';
+import { getCustomerPlan, initBilling, localPlan, restore, type PlanState } from './billing';
+
+type Tab = 'ai' | 'market' | 'plans' | 'account';
+
+const SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'DOGEUSDT'];
+
+const MobileApp: React.FC = () => {
+  const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
+  const shot = params.get('screenshot');
+  const initialTab: Tab = shot === 'market' ? 'market' : shot === 'plans' ? 'plans' : shot === 'account' ? 'account' : 'ai';
+  const [tab, setTab] = useState<Tab>(initialTab);
+  const [symbol, setSymbol] = useState('BTCUSDT');
+  const [plan, setPlan] = useState<PlanState>(localPlan());
+
+  useEffect(() => {
+    StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
+    StatusBar.setBackgroundColor({ color: '#050505' }).catch(() => {});
+    StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        await initBilling();
+        if (!alive) return;
+        const current = await getCustomerPlan();
+        if (alive) setPlan(current);
+      } catch {
+        if (alive) setPlan(localPlan());
+      }
+    })();
+    return () => { alive = false; };
+  }, []);
+
+  const restorePlan = async () => {
+    try {
+      const next = await restore();
+      setPlan(next);
+    } catch {
+      /* keep current */
+    }
+  };
+
+  const planLabel = plan.tier === 'desk' ? 'Desk Pro' : plan.tier === 'ai' ? 'AI Pro' : 'Free';
+
+  return (
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#050505] text-slate-200">
+      <header className="shrink-0 border-b border-white/5 px-4 pb-2 pt-[calc(0.75rem+env(safe-area-inset-top))]">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-tr from-brand-accent to-purple-500 text-white shadow-lg shadow-brand-accent/20">
+              <Sparkles size={16} />
+            </span>
+            <div className="leading-tight">
+              <div className="text-[12px] font-black tracking-[0.12em] text-white">QUANT DESK AI</div>
+              <div className="flex items-center gap-1 font-mono text-[8px] text-slate-500">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> live market
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <select
+              value={symbol}
+              onChange={e => setSymbol(e.target.value)}
+              className="rounded-lg border border-white/10 bg-black/40 px-2 py-1.5 font-mono text-[10px] text-slate-300 outline-none"
+            >
+              {SYMBOLS.map(s => <option key={s} value={s}>{s.replace('USDT', '')}</option>)}
+            </select>
+            <button
+              onClick={() => setTab('plans')}
+              className={`rounded-full border px-2 py-1 font-mono text-[8px] uppercase tracking-wider ${
+                plan.tier === 'free'
+                  ? 'border-white/10 bg-white/5 text-slate-400'
+                  : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+              }`}
+            >
+              {planLabel}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="min-h-0 flex-1">
+        {tab === 'ai' && <MobileChat symbol={symbol} plan={plan} onUpgrade={() => setTab('plans')} />}
+        {tab === 'market' && <MobileMarket symbol={symbol} />}
+        {tab === 'plans' && <MobilePlans plan={plan} onPlan={setPlan} />}
+        {tab === 'account' && <MobileAccount plan={plan} onRestore={restorePlan} />}
+      </main>
+
+      <nav className="shrink-0 border-t border-white/5 bg-[#09090b]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
+        <div className="grid grid-cols-4">
+          {([
+            { id: 'ai', label: 'AI', icon: <Sparkles size={18} /> },
+            { id: 'market', label: 'Market', icon: <Activity size={18} /> },
+            { id: 'plans', label: 'Plans', icon: <CreditCard size={18} /> },
+            { id: 'account', label: 'Account', icon: <User size={18} /> },
+          ] as { id: Tab; label: string; icon: React.ReactNode }[]).map(item => (
+            <button
+              key={item.id}
+              onClick={() => setTab(item.id)}
+              className={`flex flex-col items-center gap-1 py-2.5 text-[9px] font-bold uppercase tracking-wider transition-colors ${
+                tab === item.id ? 'text-brand-accent' : 'text-slate-600'
+              }`}
+            >
+              {item.icon}
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </nav>
+    </div>
+  );
+};
+
+export default MobileApp;

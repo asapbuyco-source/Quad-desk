@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+  <meta name="theme-color" content="#050505" />
+  <meta name="description" content="Quant Desk AI — an AI-first crypto derivatives assistant with live cross-venue prices, CVD, funding, liquidations and macro trends." />
+  <title>Quant Desk AI</title>
+  <style>
+    html,body,#root{height:100%;margin:0;background:#050505}
+    #boot{height:100%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 0%,#18181b 0%,#050505 70%);color:#e4e4e7;font-family:Inter,system-ui,sans-serif}
+    #boot .mark{display:flex;flex-direction:column;align-items:center;gap:12px}
+    #boot .logo{width:64px;height:64px;border-radius:18px;background:linear-gradient(135deg,#3b82f6,#a855f7);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:22px;color:#fff;box-shadow:0 16px 40px -12px rgba(59,130,246,.8)}
+    #boot .name{font-size:12px;font-weight:800;letter-spacing:.18em}
+    #boot .sub{font-size:10px;color:#71717a;font-family:ui-monospace,monospace}
+  </style>
+  <script>
+    (function () {
+      function showBoot(text) {
+        var el = document.querySelector('#boot .sub');
+        if (el) el.textContent = text;
+      }
+      window.addEventListener('error', function (e) {
+        showBoot('ERR: ' + (e.message || String(e.error || 'script error')));
+      });
+      window.addEventListener('unhandledrejection', function (e) {
+        var r = e.reason;
+        showBoot('ERR: ' + (r && (r.message || r.toString ? r.toString() : r) || 'promise error'));
+      });
+      setTimeout(function () {
+        if (document.getElementById('boot')) {
+          showBoot('still loading · check connection');
+        }
+      }, 10000);
+    })();
+  </script>
+</head>
+<body>
+  <div id="root">
+    <div id="boot">
+      <div class="mark">
+        <div class="logo">QD</div>
+        <div class="name">QUANT DESK AI</div>
+        <div class="sub">loading live market…</div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="/main.tsx"></script>
+</body>
+</html>

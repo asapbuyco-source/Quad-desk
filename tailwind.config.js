@@ -7,6 +7,7 @@ export default {
     './constants.ts',
     './types.ts',
     './components/**/*.{ts,tsx}',
+    './mobile/**/*.{ts,tsx}',
     './hooks/**/*.{ts,tsx}',
     './lib/**/*.{ts,tsx}',
     './store/**/*.{ts,tsx}',

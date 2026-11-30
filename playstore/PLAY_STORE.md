@@ -1,0 +1,141 @@
+# Quant Desk AI — Google Play release pack
+
+## App identity
+
+- **App name:** Quant Desk AI
+- **Package:** `com.quantdesk.ai`
+- **Version:** 1.0.0 (versionCode 1)
+- **Category:** Finance
+- **Pricing:** Free to download, optional subscriptions
+- **Ads:** None
+- **Account required:** No
+- **Trading execution:** No. Data and analytics only.
+
+## Store listing copy
+
+**Title (27/30):** Quant Desk AI: Market Desk
+
+**Short description (71/80):**
+AI crypto desk with live funding, CVD, liquidations and macro trends.
+
+**Full description:**
+
+Quant Desk AI is an AI-first crypto derivatives assistant. Ask a question and it reads live cross-venue prices, funding, open interest, CVD, liquidation clusters, positioning and macro trends before answering.
+
+WHAT YOU GET
+- Desk AI: ask about the chart, flow, liquidations, funding, macro or any board.
+- Live cross-venue prices: Binance spot and perp, Coinbase, Bybit, OKX and Hyperliquid.
+- CVD and order flow: Binance, Coinbase and Hyperliquid tape, plus 1m–1d flow windows.
+- Macro trends: Fed funds, CPI, 10Y-2Y curve, dollar index and VIX, with 1m/3m direction.
+- Funding, open interest and liquidation context.
+- Every panel prints its source and timestamp. Missing data is reported, not invented.
+
+PLANS
+- Free: 5 AI questions per day and live market snapshots.
+- AI Pro: 100 questions per day, macro trends and deeper CVD context.
+- Desk Pro: 200 questions per day and full access to the Quant Desk web terminal.
+
+Subscriptions are sold through Google Play. Cancel anytime in Google Play. Prices are shown in the app before purchase.
+
+IMPORTANT
+Quant Desk is not a broker, exchange, wallet or investment adviser. It does not execute trades or hold funds. Crypto derivatives are high risk. Data may be delayed or incomplete. Nothing in the app is investment advice.
+
+Support: support@quantdeskterminal.com
+Privacy: https://quantdeskterminal.com/privacy
+Terms: https://quantdeskterminal.com/terms
+
+## Graphics
+
+- `playstore/icon-512.png` — 512×512 app icon.
+- `playstore/feature-graphic.png` — 1024×500 feature graphic.
+- `playstore/screenshots/` — add at least 2 phone screenshots (1080×1920 or larger).
+- Android launcher icons and splash are generated in `android/app/src/main/res/`.
+
+## Data safety answers
+
+- **Does the app collect or share user data?** Yes, limited.
+- **Personal info:** None required. No account, email, phone, contacts or location.
+- **App activity / in-app search:** AI questions are sent to our AI provider to generate the answer. Declare as “Other user-generated content” processed for app functionality.
+- **Purchase history:** Handled by Google Play and RevenueCat to validate subscriptions. Declare purchase history.
+- **Device or other IDs:** RevenueCat may use an anonymous app user ID for subscription state.
+- **Data encrypted in transit:** Yes (HTTPS).
+- **Data deletion:** AI questions are not stored by the app. Local usage counters can be cleared from Android settings. Subscription data is managed in Google Play.
+- **Ads or tracking:** No ads. No cross-app tracking.
+
+## Content rating notes
+
+- Category: Finance / cryptocurrency data.
+- Contains financial information and references to crypto derivatives.
+- No gambling, no real-money trading, no user-generated public content.
+- Recommended audience: 18+.
+- Complete the Google Play “Financial features” declaration. State clearly: data and analytics only, no trading, no custody, no advice.
+
+## Subscriptions to create in Play Console
+
+Create these subscription products and base plans, then connect them in RevenueCat:
+
+| Product ID | Plan | Price |
+|---|---|---|
+| `qd_ai_monthly` | AI Pro monthly | $9 / month |
+| `qd_ai_annual` | AI Pro annual | $86 / year |
+| `qd_desk_monthly` | Desk Pro monthly | $24 / month |
+| `qd_desk_annual` | Desk Pro annual | $228 / year |
+
+RevenueCat:
+- Entitlement `ai_pro` → AI Pro products.
+- Entitlement `desk_pro` → Desk Pro products.
+- Offering package identifiers should match the product IDs, or the app will fall back to the static price display.
+
+Build-time variables:
+
+```text
+VITE_REVENUECAT_ANDROID_KEY=goog_...
+VITE_RC_ENTITLEMENT_AI=ai_pro
+VITE_RC_ENTITLEMENT_DESK=desk_pro
+VITE_PLAY_AI_MONTHLY_ID=qd_ai_monthly
+VITE_PLAY_AI_ANNUAL_ID=qd_ai_annual
+VITE_PLAY_DESK_MONTHLY_ID=qd_desk_monthly
+VITE_PLAY_DESK_ANNUAL_ID=qd_desk_annual
+```
+
+Without these values the app runs on the free tier and shows a billing-not-connected notice. Do not submit the production build until the Play products and RevenueCat key are set.
+
+## Build commands
+
+```powershell
+npm run build:mobile
+npx cap sync android
+cd android
+.\gradlew.bat assembleDebug
+.\gradlew.bat bundleRelease
+```
+
+Artifacts:
+- Debug APK: `android/app/build/outputs/apk/debug/app-debug.apk`
+- Play Store AAB: `android/app/build/outputs/bundle/release/app-release.aab`
+
+## Signing
+
+- Upload keystore: `android/keystore/quantdesk-upload.jks`
+- Credentials: `android/keystore.properties` (gitignored)
+- **Back up both files.** Losing the upload key blocks future updates unless Play App Signing reset is approved.
+- Enroll in Play App Signing when creating the app.
+
+## Play Console checklist
+
+1. Create the app with package `com.quantdesk.ai`.
+2. Upload `app-release.aab` to closed testing.
+3. Add store listing, icon, feature graphic and at least 2 phone screenshots.
+4. Complete Data safety, content rating and financial features declarations.
+5. Add privacy policy URL and support email.
+6. Create the four subscription products and connect RevenueCat.
+7. Add 12 testers and run closed testing for 14 days if the developer account is a new personal account.
+8. Fix any pre-launch report issues.
+9. Promote to production.
+
+## Known external blockers
+
+- RevenueCat Android key and Play subscription products are not configured in this build.
+- `support@quantdeskterminal.com` must be live before review.
+- Privacy policy must remain live and match the Data safety form.
+- The app uses a browser-side Groq key, as requested. A determined user can extract it. Rotate it if abuse appears.
