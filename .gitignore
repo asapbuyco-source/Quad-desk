@@ -15,3 +15,6 @@ bot/hmm_calibration_report.txt
 
 dist-mobile/
 android/app/src/main/assets/public/
+
+playstore/*.apk
+playstore/*.aab

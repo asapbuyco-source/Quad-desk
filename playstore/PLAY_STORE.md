@@ -48,7 +48,7 @@ Terms: https://quantdeskterminal.com/terms
 
 - `playstore/icon-512.png` — 512×512 app icon.
 - `playstore/feature-graphic.png` — 1024×500 feature graphic.
-- `playstore/screenshots/` — add at least 2 phone screenshots (1080×1920 or larger).
+- `playstore/screenshots/` — 01-ai-assistant.png, 02-live-market.png, 03-plans.png (1080×1920).
 - Android launcher icons and splash are generated in `android/app/src/main/res/`.
 
 ## Data safety answers
@@ -111,8 +111,16 @@ cd android
 ```
 
 Artifacts:
-- Debug APK: `android/app/build/outputs/apk/debug/app-debug.apk`
-- Play Store AAB: `android/app/build/outputs/bundle/release/app-release.aab`
+- Debug APK: `playstore/quant-desk-ai-1.0.0-debug.apk`
+- Release APK: `playstore/quant-desk-ai-1.0.0-release.apk`
+- Play Store AAB: `playstore/quant-desk-ai-1.0.0-release.aab`
+- Android build outputs: `android/app/build/outputs/apk/` and `android/app/build/outputs/bundle/release/`
+
+Capacitor 8 requires **JDK 21**. Set `JAVA_HOME` before building, for example:
+
+```powershell
+$env:JAVA_HOME='C:\Android\jdk21\jdk-21.0.12.1+1'
+```
 
 ## Signing
 
