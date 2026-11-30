@@ -1,63 +1,64 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Activity, ArrowDown, ArrowUp, Zap, Radio, Layers, Gauge } from 'lucide-react';
+import { Activity, ArrowDown, ArrowUp, Zap, Radio, Layers, Gauge, RefreshCw } from 'lucide-react';
 import { useStore } from '../store';
-import type { RecentTrade } from '../types';
+import { apiFetch } from '../utils/apiClient';
 
 type Market = 'SPOT' | 'PERP';
+type IntervalKey = '1m' | '5m' | '15m' | '1h' | '4h' | '1d';
 
-interface Roll {
+const INTERVALS: IntervalKey[] = ['1m', '5m', '15m', '1h', '4h', '1d'];
+
+interface FlowWindow {
   buy: number;
   sell: number;
   net: number;
-  count: number;
-  firstPrice: number | null;
-  lastPrice: number | null;
+  prints: number;
+  notional_usd: number;
+  price_change_pct: number;
+  bucket_start: number;
 }
 
-const WINDOWS: { label: string; ms: number }[] = [
-  { label: '1s', ms: 1000 },
-  { label: '5s', ms: 5000 },
-  { label: '15s', ms: 15000 },
-  { label: '60s', ms: 60000 },
-];
-
-function roll(trades: RecentTrade[], market: Market, ms: number, now: number): Roll {
-  let buy = 0, sell = 0, count = 0;
-  let firstPrice: number | null = null, lastPrice: number | null = null;
-  // recentTrades is newest-first
-  for (const t of trades) {
-    if ((t.market ?? 'SPOT') !== market) continue;
-    if (now - t.time > ms) continue;
-    count++;
-    if (lastPrice === null) lastPrice = t.price;
-    firstPrice = t.price;
-    if (t.side === 'BUY') buy += t.size; else sell += t.size;
-  }
-  return { buy, sell, net: buy - sell, count, firstPrice, lastPrice };
+interface FlowSide {
+  intervals: Record<string, FlowWindow>;
+  error?: string;
 }
+
+interface FlowResponse {
+  symbol: string;
+  as_of: string;
+  intervals: string[];
+  spot: FlowSide;
+  perp: FlowSide;
+  error?: string;
+}
+
+const EMPTY: FlowWindow = {
+  buy: 0, sell: 0, net: 0, prints: 0, notional_usd: 0, price_change_pct: 0, bucket_start: 0,
+};
 
 const fmtBtc = (v: number) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}`;
 const fmtPct = (v: number | null) => (v === null ? '—' : `${v >= 0 ? '+' : ''}${v.toFixed(3)}%`);
+const fmtUsd = (v: number) => {
+  if (!v) return '—';
+  if (v >= 1e9) return `$${(v / 1e9).toFixed(2)}B`;
+  if (v >= 1e6) return `$${(v / 1e6).toFixed(1)}M`;
+  return `$${(v / 1e3).toFixed(0)}K`;
+};
 
-/** Price impact + absorption diagnostics (PDF §4). */
-function diagnose(r15: Roll, r60: Roll): { label: string; tone: string } | null {
-  const EPS = 0.05; // BTC — below this, net flow is too small to read
-  if (Math.abs(r15.net) < EPS) return null;
-  const movePct = (r15.firstPrice && r15.lastPrice)
-    ? ((r15.lastPrice - r15.firstPrice) / r15.firstPrice) * 100
-    : 0;
-  const impact15 = Math.abs(movePct) / Math.max(Math.abs(r15.net), 1e-9);
-  const impact60 = (r60.firstPrice && r60.lastPrice)
-    ? Math.abs(((r60.lastPrice - r60.firstPrice) / r60.firstPrice) * 100) / Math.max(Math.abs(r60.net), 1e-9)
-    : impact15;
+/** Price impact + absorption diagnostics for the selected window. */
+function diagnoseWindow(cur: FlowWindow, base: FlowWindow): { label: string; tone: string } | null {
+  const EPS = 0.01;
+  if (Math.abs(cur.net) < EPS) return null;
+  const impactCur = Math.abs(cur.price_change_pct) / Math.max(Math.abs(cur.net), 1e-9);
+  const impactBase = Math.abs(base.price_change_pct) / Math.max(Math.abs(base.net), 1e-9);
 
-  if (r15.net > 0) {
-    if (movePct <= 0) return { label: 'possible seller absorption', tone: 'text-amber-400' };
-    if (impact15 > impact60 * 1.25) return { label: 'buyers making progress — breakout may develop', tone: 'text-emerald-400' };
+  if (cur.net > 0) {
+    if (cur.price_change_pct <= 0) return { label: 'possible seller absorption', tone: 'text-amber-400' };
+    if (impactCur > impactBase * 1.25) return { label: 'buyers making progress — breakout may develop', tone: 'text-emerald-400' };
     return { label: 'buying with modest impact', tone: 'text-slate-400' };
   }
-  if (movePct >= 0) return { label: 'possible buyer absorption', tone: 'text-amber-400' };
-  if (impact15 > impact60 * 1.25) return { label: 'sellers making progress — breakdown may develop', tone: 'text-rose-400' };
+  if (cur.price_change_pct >= 0) return { label: 'possible buyer absorption', tone: 'text-amber-400' };
+  if (impactCur > impactBase * 1.25) return { label: 'sellers making progress — breakdown may develop', tone: 'text-rose-400' };
   return { label: 'selling with modest impact', tone: 'text-slate-400' };
 }
 
@@ -65,42 +66,54 @@ const OrderFlowPage: React.FC = () => {
   const recentTrades = useStore(s => s.market.recentTrades);
   const activeSymbol = useStore(s => s.config.activeSymbol);
   const base = (activeSymbol || 'BTCUSDT').replace('USDT', '');
-  // Event-level liquidity changes are derived in the store from the diff-depth
-  // stream (sequenced by update id), not from top-20 snapshots.
   const liqEvents = useStore(s => s.liquidityEvents);
-  const [, forceTick] = useState(0);
 
-  // Keep rolling windows fresh even when no new print arrives.
+  const [flowInterval, setFlowInterval] = useState<IntervalKey>('5m');
+  const [flow, setFlow] = useState<FlowResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
+
+  const load = async (force = false) => {
+    try {
+      const path = `/order-flow?symbol=${activeSymbol || 'BTCUSDT'}${force ? `&_=${Date.now()}` : ''}`;
+      const res = await apiFetch(path, { timeoutMs: 45000 });
+      const data: FlowResponse = await res.json();
+      setFlow(data);
+      setUpdatedAt(Date.now());
+    } catch {
+      /* keep the last good snapshot */
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const i = setInterval(() => forceTick(t => t + 1), 1000);
-    return () => clearInterval(i);
-  }, []);
+    setLoading(true);
+    load();
+    const id = setInterval(() => load(), 20000);
+    return () => clearInterval(id);
+  }, [activeSymbol]);
 
-  const now = Date.now();
-  const rolls = useMemo(() => ({
-    SPOT: Object.fromEntries(WINDOWS.map(w => [w.label, roll(recentTrades, 'SPOT', w.ms, now)])) as Record<string, Roll>,
-    PERP: Object.fromEntries(WINDOWS.map(w => [w.label, roll(recentTrades, 'PERP', w.ms, now)])) as Record<string, Roll>,
-  }), [recentTrades, now]);
+  const spotMap = flow?.spot?.intervals || {};
+  const perpMap = flow?.perp?.intervals || {};
+  const spot = spotMap[flowInterval] || EMPTY;
+  const perp = perpMap[flowInterval] || EMPTY;
+  const baselineKey = INTERVALS[Math.min(INTERVALS.indexOf(flowInterval) + 1, INTERVALS.length - 1)];
+  const baseline = spotMap[baselineKey] || EMPTY;
+  const baselinePerp = perpMap[baselineKey] || EMPTY;
 
-  const impact = useMemo(() => {
-    const out: Record<Market, { movePct: number | null; impactPerBtc: number | null; dx: ReturnType<typeof diagnose> }> = {
-      SPOT: { movePct: null, impactPerBtc: null, dx: null },
-      PERP: { movePct: null, impactPerBtc: null, dx: null },
-    };
-    (['SPOT', 'PERP'] as Market[]).forEach(m => {
-      const r15 = rolls[m]['15s']; const r60 = rolls[m]['60s'];
-      const move = (r15.firstPrice && r15.lastPrice) ? ((r15.lastPrice - r15.firstPrice) / r15.firstPrice) * 100 : null;
-      out[m].movePct = move;
-      out[m].impactPerBtc = (move !== null && Math.abs(r15.net) > 0.05)
-        ? Math.abs(move) / Math.abs(r15.net)
-        : null;
-      out[m].dx = diagnose(r15, r60);
-    });
-    return out;
-  }, [rolls]);
+  const impact = useMemo(() => ({
+    SPOT: diagnoseWindow(spot, baseline),
+    PERP: diagnoseWindow(perp, baselinePerp),
+  }), [spot, baseline, perp, baselinePerp]);
 
+  const impactPerBtc = (m: Market) => {
+    const cur = m === 'SPOT' ? spot : perp;
+    return Math.abs(cur.net) > 0.01 ? Math.abs(cur.price_change_pct) / Math.abs(cur.net) : null;
+  };
+
+  const signed = spot.net + perp.net;
   const tape = recentTrades.slice(0, 80);
-  const totalSigned = rolls.SPOT['15s'].net + rolls.PERP['15s'].net;
 
   return (
     <div className="h-full overflow-y-auto p-4 lg:p-6 pb-28 lg:pb-6">
@@ -115,37 +128,68 @@ const OrderFlowPage: React.FC = () => {
               Executed prints, signed spot/perp flow and price impact · taker-side classification
             </p>
           </div>
-          <span className="font-mono text-[10px] text-slate-600">
-            Binance spot + USDM perp · aggressor from taker side
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-0.5 rounded-lg border border-white/10 bg-black/30 p-0.5">
+              {INTERVALS.map(w => (
+                <button
+                  key={w}
+                  onClick={() => setFlowInterval(w)}
+                  className={`rounded-md px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider transition-colors ${
+                    flowInterval === w ? 'bg-brand-accent text-white' : 'text-slate-500 hover:text-slate-200'
+                  }`}
+                >
+                  {w}
+                </button>
+              ))}
+            </div>
+            <button
+              onClick={() => load(true)}
+              disabled={loading}
+              title="Refresh flow"
+              className="flex items-center gap-1.5 rounded-lg border border-white/10 px-2.5 py-1.5 text-[10px] text-slate-400 hover:bg-white/5 hover:text-white disabled:opacity-50"
+            >
+              <RefreshCw size={11} className={loading ? 'animate-spin' : ''} /> Refresh
+            </button>
+          </div>
         </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-slate-600">
+          <span>Binance spot + USDM perp · aggressor from taker side · window {flowInterval}</span>
+          <span>{updatedAt ? `updated ${new Date(updatedAt).toLocaleTimeString([], { hour12: false })}` : 'loading…'}</span>
+        </div>
+
+        {flow?.error && (
+          <div className="rounded-lg border border-rose-500/20 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-300">
+            Flow feed: {flow.error}
+          </div>
+        )}
 
         {/* Flow impact band */}
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <div className="fintech-card p-3">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Spot δ · 15s</span>
-            <div className={`mt-1 font-mono text-xl font-black ${rolls.SPOT['15s'].net >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-              {fmtBtc(rolls.SPOT['15s'].net)} <span className="text-xs text-slate-500">{base}</span>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Spot δ · {flowInterval}</span>
+            <div className={`mt-1 font-mono text-xl font-black ${spot.net >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+              {fmtBtc(spot.net)} <span className="text-xs text-slate-500">{base}</span>
             </div>
-            <div className="mt-0.5 font-mono text-[10px] text-slate-600">{rolls.SPOT['15s'].count} prints</div>
+            <div className="mt-0.5 font-mono text-[10px] text-slate-600">{spot.prints.toLocaleString()} prints · {fmtUsd(spot.notional_usd)}</div>
           </div>
           <div className="fintech-card p-3">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Perp δ · 15s</span>
-            <div className={`mt-1 font-mono text-xl font-black ${rolls.PERP['15s'].net >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-              {fmtBtc(rolls.PERP['15s'].net)} <span className="text-xs text-slate-500">{base}</span>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Perp δ · {flowInterval}</span>
+            <div className={`mt-1 font-mono text-xl font-black ${perp.net >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+              {fmtBtc(perp.net)} <span className="text-xs text-slate-500">{base}</span>
             </div>
-            <div className="mt-0.5 font-mono text-[10px] text-slate-600">{rolls.PERP['15s'].count} prints</div>
+            <div className="mt-0.5 font-mono text-[10px] text-slate-600">{perp.prints.toLocaleString()} prints · {fmtUsd(perp.notional_usd)}</div>
           </div>
           <div className="fintech-card p-3">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Signed flow · 15s</span>
-            <div className={`mt-1 font-mono text-xl font-black ${totalSigned >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-              {fmtBtc(totalSigned)} <span className="text-xs text-slate-500">{base}</span>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Signed flow · {flowInterval}</span>
+            <div className={`mt-1 font-mono text-xl font-black ${signed >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+              {fmtBtc(signed)} <span className="text-xs text-slate-500">{base}</span>
             </div>
             <div className="mt-0.5 font-mono text-[10px] text-slate-600">spot + perp</div>
           </div>
           <div className="fintech-card p-3">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Perp price Δ · 15s</span>
-            <div className="mt-1 font-mono text-xl font-black text-white">{fmtPct(impact.PERP.movePct)}</div>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Perp price Δ · {flowInterval}</span>
+            <div className="mt-1 font-mono text-xl font-black text-white">{fmtPct(perp.price_change_pct)}</div>
             <div className="mt-0.5 font-mono text-[10px] text-slate-600">taker-side mark</div>
           </div>
         </div>
@@ -159,14 +203,14 @@ const OrderFlowPage: React.FC = () => {
                   <Gauge size={13} className="text-brand-accent" /> {m} price impact
                 </span>
                 <span className="font-mono text-[10px] text-slate-600">
-                  {impact[m].impactPerBtc === null ? 'net too small' : `${impact[m].impactPerBtc.toFixed(4)} %/BTC`}
+                  {impactPerBtc(m) === null ? 'net too small' : `${impactPerBtc(m)!.toFixed(4)} %/BTC`}
                 </span>
               </div>
-              <div className={`mt-2 text-xs font-medium ${impact[m].dx?.tone || 'text-slate-500'}`}>
-                {impact[m].dx?.label || 'no readable directional edge (net flow ≈ 0)'}
+              <div className={`mt-2 text-xs font-medium ${impact[m]?.tone || 'text-slate-500'}`}>
+                {impact[m]?.label || 'no readable directional edge (net flow ≈ 0)'}
               </div>
               <div className="mt-1 font-mono text-[10px] text-slate-600">
-                I = ΔP / V<sup>signed</sup> · compared against the 60s baseline
+                I = ΔP / net flow · baseline {baselineKey}
               </div>
             </div>
           ))}
@@ -176,7 +220,7 @@ const OrderFlowPage: React.FC = () => {
         <div className="premium-card overflow-x-auto">
           <div className="flex items-center gap-2 border-b border-white/5 px-4 py-3">
             <Layers size={14} className="text-brand-accent" />
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Rolling flow · by venue</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Flow by window · spot + perp</span>
           </div>
           <table className="w-full min-w-[560px] text-left text-sm">
             <thead>
@@ -192,18 +236,19 @@ const OrderFlowPage: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {WINDOWS.map(w => {
-                const s = rolls.SPOT[w.label]; const p = rolls.PERP[w.label];
+              {INTERVALS.map(w => {
+                const s = spotMap[w] || EMPTY;
+                const p = perpMap[w] || EMPTY;
                 return (
-                  <tr key={w.label} className="border-b border-white/[0.03] last:border-0">
-                    <td className="px-4 py-2 font-mono text-[12px] text-slate-300">{w.label}</td>
+                  <tr key={w} className={`border-b border-white/[0.03] last:border-0 ${w === flowInterval ? 'bg-brand-accent/[0.06]' : ''}`}>
+                    <td className="px-4 py-2 font-mono text-[12px] text-slate-300">{w}</td>
                     <td className="px-4 py-2 text-right font-mono text-emerald-400/80">{s.buy.toFixed(2)}</td>
                     <td className="px-4 py-2 text-right font-mono text-rose-400/80">{s.sell.toFixed(2)}</td>
                     <td className={`px-4 py-2 text-right font-mono font-bold ${s.net >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>{fmtBtc(s.net)}</td>
                     <td className="px-4 py-2 text-right font-mono text-emerald-400/80">{p.buy.toFixed(2)}</td>
                     <td className="px-4 py-2 text-right font-mono text-rose-400/80">{p.sell.toFixed(2)}</td>
                     <td className={`px-4 py-2 text-right font-mono font-bold ${p.net >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>{fmtBtc(p.net)}</td>
-                    <td className="px-4 py-2 text-right font-mono text-slate-500">{s.count + p.count}</td>
+                    <td className="px-4 py-2 text-right font-mono text-slate-500">{(s.prints + p.prints).toLocaleString()}</td>
                   </tr>
                 );
               })}

@@ -1151,7 +1151,7 @@ FRED_SERIES = {
 _macro_cache = {"data": None, "ts": 0.0}
 
 
-async def _fred_series(series_id: str, limit: int = 14) -> list:
+async def _fred_series(series_id: str, limit: int = 120) -> list:
     params = {
         "series_id": series_id,
         "api_key": FRED_API_KEY,
@@ -1185,20 +1185,87 @@ async def get_macro():
                 continue
             latest = float(obs[0]["value"])
             prev = float(obs[1]["value"]) if len(obs) > 1 else latest
+            latest_date = datetime.strptime(obs[0]["date"], "%Y-%m-%d")
+
+            def near(days: int):
+                target = latest_date - timedelta(days=days)
+                best = min(
+                    obs,
+                    key=lambda o: abs((datetime.strptime(o["date"], "%Y-%m-%d") - target).days),
+                )
+                return float(best["value"]), best.get("date")
+
+            value_1m, date_1m = near(30)
+            value_3m, date_3m = near(90)
+            change_1m = latest - value_1m
+            change_3m = latest - value_3m
+            pct_1m = (change_1m / abs(latest) * 100.0) if latest else 0.0
+            pct_3m = (change_3m / abs(latest) * 100.0) if latest else 0.0
+            trend = "rising" if pct_1m > 0.15 else "falling" if pct_1m < -0.15 else "flat"
+            trend_3m = "rising" if pct_3m > 0.5 else "falling" if pct_3m < -0.5 else "flat"
             entry = {
                 "id": sid,
                 "value": round(latest, 3),
                 "prev": round(prev, 3),
                 "change": round(latest - prev, 3),
+                "change_1m": round(change_1m, 3),
+                "change_3m": round(change_3m, 3),
+                "change_1m_pct": round(pct_1m, 3),
+                "change_3m_pct": round(pct_3m, 3),
+                "trend": trend,
+                "trend_3m": trend_3m,
                 "date": obs[0].get("date"),
+                "date_1m": date_1m,
+                "date_3m": date_3m,
+                "history": [
+                    {"date": o.get("date"), "value": round(float(o["value"]), 3)}
+                    for o in obs[:12]
+                ],
             }
-            if sid == "CPIAUCSL" and len(obs) >= 13:
-                entry["yoy_pct"] = round((latest / float(obs[12]["value"]) - 1.0) * 100.0, 2)
+            if sid == "CPIAUCSL":
+                year_ago, _ = near(365)
+                if year_ago:
+                    entry["yoy_pct"] = round((latest / year_ago - 1.0) * 100.0, 2)
             series_out[name] = entry
         except Exception as e:
             logger.warning(f"[FRED] {sid} fetch failed: {e}")
 
-    result = {"series": series_out, "timestamp": now}
+    curve = {}
+    spread = series_out.get("spread_10y2y")
+    if spread:
+        curve = {
+            "spread": spread["value"],
+            "inverted": spread["value"] < 0,
+            "trend": spread["trend"],
+            "change_1m": spread["change_1m"],
+            "change_3m": spread["change_3m"],
+        }
+
+    summary = {}
+    if "fed_funds" in series_out:
+        s = series_out["fed_funds"]
+        summary["policy"] = f"Fed funds {s['trend']} ({s['change_1m']:+.2f} over 1m)"
+    if "cpi" in series_out:
+        s = series_out["cpi"]
+        yoy = s.get("yoy_pct")
+        summary["inflation"] = (
+            f"CPI YoY {yoy:.2f}% ({s['trend_3m']} over 3m)" if yoy is not None
+            else f"CPI {s['trend_3m']} over 3m"
+        )
+    if curve:
+        summary["curve"] = (
+            f"10Y-2Y {curve['spread']:+.2f}% · "
+            + ("inverted" if curve["inverted"] else "positive")
+            + f" · {curve['trend']} over 1m"
+        )
+    if "dollar_index" in series_out:
+        s = series_out["dollar_index"]
+        summary["dollar"] = f"Broad USD {s['trend']} over 1m"
+    if "vix" in series_out:
+        s = series_out["vix"]
+        summary["volatility"] = f"VIX {s['value']:.2f} · {s['trend']} over 1m"
+
+    result = {"series": series_out, "curve": curve, "summary": summary, "timestamp": now}
     _macro_cache.update({"data": result, "ts": now})
     return result
 
@@ -1646,6 +1713,90 @@ async def cvd(symbol: str = "BTCUSDT", interval: str = "5m", limit: int = 96):
         else:
             out["venues"][name] = row
 
+    _market_cache[cache_key] = (now, out)
+    return out
+
+
+ORDER_FLOW_INTERVALS = {"1m": 1, "5m": 5, "15m": 15, "1h": 60, "4h": 240, "1d": 1440}
+
+
+@app.get("/order-flow")
+async def order_flow(symbol: str = "BTCUSDT"):
+    """Signed spot/perp flow aggregated into selectable windows (1m–1d)."""
+    sym = _norm_symbol(symbol)
+    now = time.time()
+    cache_key = f"order-flow:{sym}"
+    cached = _market_cache.get(cache_key)
+    if cached and now - cached[0] < 20:
+        return cached[1]
+
+    out: Dict[str, Any] = {
+        "symbol": sym, "as_of": _now_iso(),
+        "source": "binance-spot + binance-fapi",
+        "intervals": list(ORDER_FLOW_INTERVALS.keys()),
+        "spot": {}, "perp": {},
+    }
+
+    async with httpx.AsyncClient(timeout=25.0, headers={"User-Agent": "quant-desk/1.0"}) as client:
+        async def fetch(url: str):
+            r = await client.get(url, params={"symbol": sym, "interval": "1m", "limit": 1440})
+            if r.status_code >= 400:
+                return []
+            data = r.json()
+            return data if isinstance(data, list) else []
+
+        spot_rows, perp_rows = await asyncio.gather(
+            fetch("https://data-api.binance.vision/api/v3/klines"),
+            fetch("https://fapi.binance.com/fapi/v1/klines"),
+            return_exceptions=True,
+        )
+
+    def aggregate(rows) -> Dict[str, Any]:
+        if isinstance(rows, Exception) or not isinstance(rows, list) or not rows:
+            return {"error": "candles unavailable", "intervals": {}}
+        result = {}
+        for label, minutes in ORDER_FLOW_INTERVALS.items():
+            bucket_ms = minutes * 60_000
+            buckets: Dict[int, Dict[str, Any]] = {}
+            for k in rows:
+                try:
+                    t = int(k[0])
+                    open_px = float(k[1])
+                    close = float(k[4])
+                    vol = float(k[5])
+                    prints = int(k[8] or 0)
+                    taker_buy = float(k[9])
+                except Exception:
+                    continue
+                bucket = t - (t % bucket_ms)
+                rec = buckets.setdefault(bucket, {
+                    "buy": 0.0, "sell": 0.0, "prints": 0,
+                    "notional": 0.0, "open": open_px, "close": close,
+                })
+                rec["buy"] += taker_buy
+                rec["sell"] += max(0.0, vol - taker_buy)
+                rec["prints"] += prints
+                rec["notional"] += vol * close
+                rec["close"] = close
+            if not buckets:
+                continue
+            last = max(buckets)
+            r = buckets[last]
+            net = r["buy"] - r["sell"]
+            pct = ((r["close"] / r["open"]) - 1.0) * 100.0 if r["open"] else 0.0
+            result[label] = {
+                "buy": round(r["buy"], 4),
+                "sell": round(r["sell"], 4),
+                "net": round(net, 4),
+                "prints": r["prints"],
+                "notional_usd": round(r["notional"]),
+                "price_change_pct": round(pct, 4),
+                "bucket_start": last,
+            }
+        return {"intervals": result}
+
+    out["spot"] = aggregate(spot_rows)
+    out["perp"] = aggregate(perp_rows)
     _market_cache[cache_key] = (now, out)
     return out
 
