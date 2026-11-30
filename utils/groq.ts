@@ -1,5 +1,6 @@
 const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const MODEL = 'openai/gpt-oss-120b';
+const ASSISTANT_MODEL = 'openai/gpt-oss-20b';
 const DEFAULT_API_KEY = 'GROQ_API_KEY_PLACEHOLDER';
 
 export function getGroqApiKey(): string {
@@ -123,7 +124,11 @@ Respond ONLY with valid JSON — no markdown, no explanation outside the JSON:
 
 export interface AssistantMessage { role: 'user' | 'assistant'; content: string }
 
-export async function runAssistant(messages: AssistantMessage[], context: string): Promise<string> {
+export async function runAssistant(
+    messages: AssistantMessage[],
+    context: string,
+    onToken?: (delta: string) => void,
+): Promise<string> {
     const apiKey = getGroqApiKey();
     if (!apiKey || apiKey === DEFAULT_API_KEY) {
         throw new Error('AI is not configured. Add VITE_GROQ_API_KEY.');
@@ -135,7 +140,7 @@ Rules:
 - Use the DATA block for every number. Never invent prices, funding, OI or liquidations.
 - If data is missing or stale, say so plainly.
 - No financial advice, no price predictions, no guaranteed outcomes. Explain what the data shows.
-- Be concise: under 180 words, bullets when useful, no markdown tables.
+- Be concise: under 160 words, bullets when useful, no markdown tables.
 - Never use markdown formatting: no asterisks, bold, headings, backticks or code fences. Plain text only; use "- " for bullets.
 - When asked about a page, explain what it shows and read the current DATA value for it.
 - DATA includes live cross-venue prices from Binance spot and perp, Coinbase, Bybit, OKX and Hyperliquid. Use live_market for venue comparisons, Coinbase premium, spreads and Hyperliquid funding/OI.
@@ -145,21 +150,54 @@ Rules:
 
 DATA:
 ${context}`;
+    const stream = !!onToken;
     const res = await fetch(GROQ_API_URL, {
         method: 'POST',
         headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
-            model: MODEL,
+            model: ASSISTANT_MODEL,
             messages: [{ role: 'system', content: system }, ...messages.slice(-8)],
             temperature: 0.3,
-            max_tokens: 900,
+            max_tokens: 650,
             reasoning_effort: 'low',
+            stream,
         }),
     });
     if (!res.ok) {
         const t = await res.text();
         throw new Error(`AI request failed (${res.status}): ${t.slice(0, 160)}`);
     }
-    const data = await res.json();
-    return String(data.choices?.[0]?.message?.content || 'No answer returned.');
+    if (!stream || !res.body) {
+        const data = await res.json();
+        return String(data.choices?.[0]?.message?.content || 'No answer returned.');
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let full = '';
+    while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() || '';
+        for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed.startsWith('data:')) continue;
+            const payload = trimmed.slice(5).trim();
+            if (!payload || payload === '[DONE]') continue;
+            try {
+                const json = JSON.parse(payload);
+                const delta = json.choices?.[0]?.delta?.content || '';
+                if (delta) {
+                    full += delta;
+                    onToken(delta);
+                }
+            } catch {
+                /* ignore keep-alive or partial JSON */
+            }
+        }
+    }
+    return full || 'No answer returned.';
 }

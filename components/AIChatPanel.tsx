@@ -57,23 +57,23 @@ const AIChatPanel: React.FC = () => {
     const sym = activeSymbol || 'BTCUSDT';
     const base = sym.replace('USDT', '');
     const [fut, pos, fund, opt, news, macro, fx, heat, oi, alt, whales, liq, rsi, live, cvd] = await Promise.all([
-      cachedJson<any>(`/coin-futures?symbol=${sym}`, { ttlMs: 60000, timeoutMs: 45000 }).catch(() => null),
-      cachedJson<any>(`/positioning?symbol=${sym}&period=1h&limit=24`, { ttlMs: 60000, timeoutMs: 45000 }).catch(() => null),
-      cachedJson<any>(`/funding-history?symbol=${sym}&limit=21`, { ttlMs: 120000, timeoutMs: 45000 }).catch(() => null),
+      cachedJson<any>(`/coin-futures?symbol=${sym}`, { ttlMs: 60000, timeoutMs: 20000 }).catch(() => null),
+      cachedJson<any>(`/positioning?symbol=${sym}&period=1h&limit=24`, { ttlMs: 60000, timeoutMs: 20000 }).catch(() => null),
+      cachedJson<any>(`/funding-history?symbol=${sym}&limit=21`, { ttlMs: 120000, timeoutMs: 20000 }).catch(() => null),
       (base === 'BTC' || base === 'ETH')
-        ? cachedJson<any>(`/options?currency=${base}`, { ttlMs: 120000, timeoutMs: 60000 }).catch(() => null)
+        ? cachedJson<any>(`/options?currency=${base}`, { ttlMs: 120000, timeoutMs: 20000 }).catch(() => null)
         : Promise.resolve(null),
-      cachedJson<any>(`/headlines?symbol=${sym}`, { ttlMs: 300000, timeoutMs: 25000 }).catch(() => null),
-      cachedJson<any>('/macro', { ttlMs: 600000, timeoutMs: 30000 }).catch(() => null),
-      cachedJson<any>('/fx', { ttlMs: 600000, timeoutMs: 25000 }).catch(() => null),
-      cachedJson<any>('/funding-heatmap', { ttlMs: 180000, timeoutMs: 45000 }).catch(() => null),
-      cachedJson<any>('/oi-leaderboard?window=24h&limit=5', { ttlMs: 180000, timeoutMs: 45000 }).catch(() => null),
-      cachedJson<any>('/altseason?days=30', { ttlMs: 300000, timeoutMs: 60000 }).catch(() => null),
-      cachedJson<any>('/whales?limit=4', { ttlMs: 600000, timeoutMs: 60000 }).catch(() => null),
-      cachedJson<any>('/liquidations?minutes=1440&limit=3', { ttlMs: 120000, timeoutMs: 45000 }).catch(() => null),
-      cachedJson<any>('/rsi-screener?universe=20', { ttlMs: 300000, timeoutMs: 90000 }).catch(() => null),
-      cachedJson<any>(`/live-market?symbol=${sym}`, { ttlMs: 15000, timeoutMs: 35000 }).catch(() => null),
-      cachedJson<any>(`/cvd?symbol=${sym}&interval=5m&limit=96`, { ttlMs: 30000, timeoutMs: 45000 }).catch(() => null),
+      cachedJson<any>(`/headlines?symbol=${sym}`, { ttlMs: 300000, timeoutMs: 15000 }).catch(() => null),
+      cachedJson<any>('/macro', { ttlMs: 600000, timeoutMs: 20000 }).catch(() => null),
+      cachedJson<any>('/fx', { ttlMs: 600000, timeoutMs: 15000 }).catch(() => null),
+      cachedJson<any>('/funding-heatmap', { ttlMs: 180000, timeoutMs: 20000 }).catch(() => null),
+      cachedJson<any>('/oi-leaderboard?window=24h&limit=5', { ttlMs: 180000, timeoutMs: 20000 }).catch(() => null),
+      cachedJson<any>('/altseason?days=30', { ttlMs: 300000, timeoutMs: 20000 }).catch(() => null),
+      cachedJson<any>('/whales?limit=4', { ttlMs: 600000, timeoutMs: 20000 }).catch(() => null),
+      cachedJson<any>('/liquidations?minutes=1440&limit=3', { ttlMs: 120000, timeoutMs: 20000 }).catch(() => null),
+      cachedJson<any>('/rsi-screener?universe=20', { ttlMs: 300000, timeoutMs: 25000 }).catch(() => null),
+      cachedJson<any>(`/live-market?symbol=${sym}`, { ttlMs: 15000, timeoutMs: 15000 }).catch(() => null),
+      cachedJson<any>(`/cvd?symbol=${sym}&interval=5m&limit=96`, { ttlMs: 30000, timeoutMs: 20000 }).catch(() => null),
     ]);
     const rsiRows = rsi?.rows || [];
     return JSON.stringify({
@@ -119,7 +119,7 @@ const AIChatPanel: React.FC = () => {
         trend_3m: v.trend_3m,
         date: v.date,
         yoy_pct: v.yoy_pct,
-        history: (v.history || []).slice(0, 6),
+        history: (v.history || []).slice(0, 4),
       }])) : null,
       macro_curve: macro?.curve ?? null,
       macro_summary: macro?.summary ?? null,
@@ -162,20 +162,40 @@ const AIChatPanel: React.FC = () => {
     setBusy(true);
     setInput('');
     const next = [...messages, { role: 'user' as const, content: q }];
-    setMessages(next);
+    setMessages([...next, { role: 'assistant', content: '' }]);
     try {
-      const answer = await runAssistant(next, await context());
+      const answer = await runAssistant(next, await context(), (delta) => {
+        setMessages(m => {
+          const last = m[m.length - 1];
+          if (last?.role !== 'assistant') return m;
+          return [...m.slice(0, -1), { ...last, content: last.content + delta }];
+        });
+      });
       trackEvent('ai_question', { plan, tab: activeTab, symbol: activeSymbol || 'BTCUSDT' });
-      setMessages(m => [...m, { role: 'assistant', content: cleanAnswer(answer) }]);
+      setMessages(m => {
+        const last = m[m.length - 1];
+        if (last?.role !== 'assistant') return m;
+        return [...m.slice(0, -1), { role: 'assistant', content: cleanAnswer(answer) }];
+      });
       const u = { day: usage.day, count: usage.count + 1 };
       setUsage(u);
       try { localStorage.setItem(USAGE_KEY, JSON.stringify(u)); } catch { /* ignore */ }
     } catch (e: any) {
+      setMessages(m => {
+        const last = m[m.length - 1];
+        return last?.role === 'assistant' && !last.content ? m.slice(0, -1) : m;
+      });
       setError(e?.message || 'AI request failed.');
     } finally {
       setBusy(false);
     }
   };
+
+  // Warm the data cache when the AI workspace opens so the first answer is fast.
+  useEffect(() => {
+    context().catch(() => { /* best-effort */ });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeSymbol, activeTab]);
 
   const suggestions = useMemo(() => [
     `Read this ${activeSymbol.replace('USDT', '')} chart`,
