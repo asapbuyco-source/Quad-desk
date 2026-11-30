@@ -1738,18 +1738,61 @@ async def order_flow(symbol: str = "BTCUSDT"):
     }
 
     async with httpx.AsyncClient(timeout=25.0, headers={"User-Agent": "quant-desk/1.0"}) as client:
-        async def fetch(url: str):
-            r = await client.get(url, params={"symbol": sym, "interval": "1m", "limit": 1440})
+        async def fetch_spot():
+            r = await client.get(
+                "https://data-api.binance.vision/api/v3/klines",
+                params={"symbol": sym, "interval": "1m", "limit": 1440},
+            )
             if r.status_code >= 400:
-                return []
+                return [], "binance-spot", False
             data = r.json()
-            return data if isinstance(data, list) else []
+            return (data if isinstance(data, list) else []), "binance-spot", False
 
-        spot_rows, perp_rows = await asyncio.gather(
-            fetch("https://data-api.binance.vision/api/v3/klines"),
-            fetch("https://fapi.binance.com/fapi/v1/klines"),
-            return_exceptions=True,
+        async def fetch_perp():
+            r = await client.get(
+                "https://fapi.binance.com/fapi/v1/klines",
+                params={"symbol": sym, "interval": "1m", "limit": 1440},
+            )
+            if r.status_code < 400:
+                data = r.json()
+                if isinstance(data, list) and data:
+                    return data, "binance-fapi", False
+            # Fallback: Bybit linear candles. No taker-buy field, so the
+            # buy/sell split is an up-volume/down-volume proxy.
+            try:
+                b = await client.get(
+                    "https://api.bybit.com/v5/market/kline",
+                    params={"category": "linear", "symbol": sym, "interval": "1", "limit": 1000},
+                )
+                rows = (((b.json() or {}).get("result") or {}).get("list") or [])
+                converted = []
+                for row in reversed(rows):
+                    try:
+                        start = int(row[0])
+                        open_px = float(row[1])
+                        close = float(row[4])
+                        vol = float(row[5])
+                        converted.append([
+                            start, open_px, 0, 0, close, vol, 0, 0, 0,
+                            vol if close >= open_px else 0.0,
+                        ])
+                    except Exception:
+                        continue
+                return converted, "bybit-linear-proxy", True
+            except Exception:
+                return [], "unavailable", False
+
+        spot_res, perp_res = await asyncio.gather(
+            fetch_spot(), fetch_perp(), return_exceptions=True,
         )
+
+    def unpack(res):
+        if isinstance(res, Exception):
+            return [], "unavailable", False
+        return res
+
+    spot_rows, spot_source, spot_approx = unpack(spot_res)
+    perp_rows, perp_source, perp_approx = unpack(perp_res)
 
     def aggregate(rows) -> Dict[str, Any]:
         if isinstance(rows, Exception) or not isinstance(rows, list) or not rows:
@@ -1796,7 +1839,9 @@ async def order_flow(symbol: str = "BTCUSDT"):
         return {"intervals": result}
 
     out["spot"] = aggregate(spot_rows)
+    out["spot"].update({"source": spot_source, "approx": spot_approx})
     out["perp"] = aggregate(perp_rows)
+    out["perp"].update({"source": perp_source, "approx": perp_approx})
     _market_cache[cache_key] = (now, out)
     return out
 

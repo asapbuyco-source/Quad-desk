@@ -21,6 +21,8 @@ interface FlowWindow {
 interface FlowSide {
   intervals: Record<string, FlowWindow>;
   error?: string;
+  source?: string;
+  approx?: boolean;
 }
 
 interface FlowResponse {
@@ -163,6 +165,11 @@ const OrderFlowPage: React.FC = () => {
             Flow feed: {flow.error}
           </div>
         )}
+        {flow?.perp?.approx && (
+          <div className="rounded-lg border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-300">
+            Perp taker feed is unavailable on this host. Perp buy/sell is an up-volume/down-volume proxy; spot flow is exact taker flow.
+          </div>
+        )}
 
         {/* Flow impact band */}
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -174,7 +181,7 @@ const OrderFlowPage: React.FC = () => {
             <div className="mt-0.5 font-mono text-[10px] text-slate-600">{spot.prints.toLocaleString()} prints · {fmtUsd(spot.notional_usd)}</div>
           </div>
           <div className="fintech-card p-3">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Perp δ · {flowInterval}</span>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Perp δ · {flowInterval}{flow?.perp?.approx ? ' · proxy' : ''}</span>
             <div className={`mt-1 font-mono text-xl font-black ${perp.net >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
               {fmtBtc(perp.net)} <span className="text-xs text-slate-500">{base}</span>
             </div>
