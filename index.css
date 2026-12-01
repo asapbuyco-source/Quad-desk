@@ -17,6 +17,7 @@ body {
   background: radial-gradient(circle at 60% 0%, #18181b 0%, #000000 100%);
   color: #e4e4e7;
   overflow: hidden;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Darker Glass Card for True Dark Theme */

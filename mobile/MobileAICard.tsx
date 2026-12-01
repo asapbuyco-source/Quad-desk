@@ -11,6 +11,14 @@ interface Props {
   compact?: boolean;
 }
 
+const clean = (text: string): string => text
+  .replace(/\*\*(.*?)\*\*/gs, '$1')
+  .replace(/__(.*?)__/gs, '$1')
+  .replace(/`{1,3}([^`]*)`{1,3}/g, '$1')
+  .replace(/^#{1,6}\s+/gm, '')
+  .replace(/\*/g, '')
+  .trim();
+
 const MobileAICard: React.FC<Props> = ({ symbol, title, prompt, extra, compact }) => {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -27,7 +35,7 @@ const MobileAICard: React.FC<Props> = ({ symbol, title, prompt, extra, compact }
       const answer = await runAssistant([{ role: 'user', content: prompt }], context, (delta) => {
         setText(t => t + delta);
       });
-      setText(answer);
+      setText(clean(answer));
     } catch (e: any) {
       setError(e?.message || 'AI request failed.');
     } finally {

@@ -187,7 +187,7 @@ const MobileApp: React.FC = () => {
         {tab === 'market' && <MobileMarket symbol={symbol} />}
         {tab === 'cvd' && <MobileCVD symbol={symbol} onAskAI={askAI} />}
         {tab === 'alerts' && <MobileAlerts symbol={symbol} onBack={() => setTab(alertsReturn)} />}
-        {tab === 'more' && <MobileMore plan={plan} onRestore={restorePlan} onOpen={t => setTab(t)} />}
+        {tab === 'more' && <MobileMore plan={plan} onRestore={restorePlan} onOpen={t => { if (t === 'alerts') setAlertsReturn('more'); setTab(t); }} />}
         {tab === 'plans' && <MobilePlans plan={plan} onPlan={setPlan} />}
         {tab === 'liquidations' && <MobileLiquidations symbol={symbol} onBack={back} />}
         {tab === 'funding' && <MobileFunding symbol={symbol} onBack={back} />}
