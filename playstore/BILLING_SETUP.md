@@ -1,130 +1,129 @@
 # Google Play billing setup — Quant Desk AI
 
-## Short answer
+## Status
 
-**It is not automatic yet.** The app has the billing code, but you must create the Play subscription products and connect RevenueCat once. After that, purchases, restores, renewals and cancellations are handled automatically by Google Play + RevenueCat.
+RevenueCat is now connected and the catalog is built. You do **not** need to create products or entitlements by hand in the RevenueCat dashboard.
+
+| Item | Value |
+|---|---|
+| RevenueCat project | `Quant Desk AI` (`proj6aa4dea2`) |
+| Android app | `com.quantdesk.ai` (`appe840d8ab9f`) |
+| Entitlements | `ai_pro`, `desk_pro` |
+| Offering | `default` (current) |
+| SDK key | stored in `.env` as `VITE_REVENUECAT_ANDROID_KEY` |
+
+Play subscription structure (Play's recommended model — one subscription with two base plans):
+
+| Play subscription ID | Base plan | RevenueCat store ID | Price |
+|---|---|---|---|
+| `qd_ai_pro` | `monthly` | `qd_ai_pro:monthly` | $9 / month |
+| `qd_ai_pro` | `annual` | `qd_ai_pro:annual` | $86 / year |
+| `qd_desk_pro` | `monthly` | `qd_desk_pro:monthly` | $24 / month |
+| `qd_desk_pro` | `annual` | `qd_desk_pro:annual` | $228 / year |
+
+`desk_pro` includes everything in `ai_pro`.
 
 ## What is already in the app
 
 - Google Play Billing through RevenueCat.
-- Monthly/annual plan cards.
-- `Subscribe` buttons.
-- `Restore purchases`.
-- `Manage subscription in Google Play`.
-- Entitlements: `ai_pro` and `desk_pro`.
-- The app reads the entitlement at launch and after every purchase.
-- If billing is not configured, the app stays on the free tier and shows a message instead of faking a purchase.
+- Monthly/annual plan cards, Subscribe, Restore purchases, Manage subscription.
+- The app reads `ai_pro` / `desk_pro` at launch and after every purchase.
+- If Play products are missing, the app stays on Free and shows a message instead of faking a purchase.
 
-## Before you start
+## Remaining steps
 
-1. Google Play Developer account ($25 one-time).
-2. App created in Play Console with package **`com.quantdesk.ai`**.
-3. The signed AAB uploaded to **Closed testing** at least once.
-4. Payments profile, tax and bank details completed in Play Console.
-5. Privacy policy live: `https://quantdeskterminal.com/privacy`.
-6. Support email live: `support@quantdeskterminal.com`.
+### 1. Create the app in Play Console and upload an AAB
 
-## Step 1 — Create the subscriptions in Play Console
+Google does not allow creating an app through its API. This part is manual:
 
-Play Console → your app → **Monetize with Play** → **Products** → **Subscriptions**.
+1. Play Console → **Create app**.
+2. App name **Quant Desk AI**, package **`com.quantdesk.ai`**.
+3. Complete the store listing, privacy policy, data safety and content rating.
+4. Upload `playstore/quant-desk-ai-1.0.0-release.aab` to **Closed testing** (or Internal testing).
+5. Complete the payments profile, tax and bank details.
 
-Create four subscriptions:
+You cannot create subscriptions in Play until at least one build has been uploaded.
 
-| Product ID | Base plan | Price |
-|---|---|---|
-| `qd_ai_monthly` | monthly | $9 / month |
-| `qd_ai_annual` | annual | $86 / year |
-| `qd_desk_monthly` | monthly | $24 / month |
-| `qd_desk_annual` | annual | $228 / year |
+### 2. Connect Google Play to RevenueCat
 
-For each one:
+Run this in a normal PowerShell window (it needs your Google sign-in and 2FA):
 
-1. Create the subscription.
-2. Add a base plan (monthly or annual).
-3. Set the price for Norway and the countries you sell in.
-4. Set the base plan to **Active**.
-5. Save and activate the subscription.
-
-Product IDs are permanent. Do not change them after release.
-
-## Step 2 — Create the RevenueCat project
-
-1. Sign up at RevenueCat.
-2. Create a project.
-3. Add an **Android** app with package `com.quantdesk.ai`.
-4. In Google Cloud, create a service account with Play Developer API access:
-   - Enable **Google Play Android Developer API**.
-   - Grant the service account access to the Play app.
-   - Give it financial/purchase permissions.
-   - Download the JSON key.
-5. Upload that JSON to RevenueCat when it asks for Play credentials.
-6. Import the four products from Play.
-7. Create entitlements:
-   - `ai_pro` → `qd_ai_monthly`, `qd_ai_annual`
-   - `desk_pro` → `qd_desk_monthly`, `qd_desk_annual`
-8. Create one offering called `default`.
-9. Add packages to the offering with identifiers exactly:
-   - `qd_ai_monthly`
-   - `qd_ai_annual`
-   - `qd_desk_monthly`
-   - `qd_desk_annual`
-10. Copy the **Android SDK key** (`goog_...`).
-
-## Step 3 — Build with the billing key
-
-Add these to `.env` or pass them as Vercel/mobile build variables:
-
-```text
-VITE_REVENUECAT_ANDROID_KEY=goog_...
-VITE_RC_ENTITLEMENT_AI=ai_pro
-VITE_RC_ENTITLEMENT_DESK=desk_pro
-VITE_PLAY_AI_MONTHLY_ID=qd_ai_monthly
-VITE_PLAY_AI_ANNUAL_ID=qd_ai_annual
-VITE_PLAY_DESK_MONTHLY_ID=qd_desk_monthly
-VITE_PLAY_DESK_ANNUAL_ID=qd_desk_annual
+```powershell
+rc setup google appe840d8ab9f --package com.quantdesk.ai
 ```
 
-Then rebuild:
+The RevenueCat CLI will:
+
+1. Open Google sign-in locally.
+2. Enable the required Google APIs on a Google Cloud project you choose.
+3. Create a RevenueCat service account and key.
+4. Grant that service account package-scoped access to `com.quantdesk.ai` in Play Console.
+5. Upload the credential to RevenueCat.
+
+Requirements: you must be an owner/editor of the Google Cloud project and an owner/admin of the Play developer account.
+
+If no Google Cloud project appears, create one first at <https://console.cloud.google.com> (for example `quant-desk-billing`), then rerun the command.
+
+### 3. Push the subscriptions into Play Console
+
+After step 2 succeeds, run:
+
+```powershell
+rc products store sync appe840d8ab9f
+```
+
+Review the diff, then apply it. Or generate a plan non-interactively:
+
+```powershell
+rc products store plan appe840d8ab9f --file playstore/play-catalog.json --json
+rc products store apply <plan-id> --yes
+```
+
+`playstore/play-catalog.json` contains the four products and prices. Adjust prices there if needed before applying.
+
+The CLI reports each product as:
+
+- `READY` — sellable.
+- `IN_PROGRESS` — Play is still processing.
+- `INCOMPLETE` — missing price/metadata; follow the printed next action.
+- `FAILED` — could not be applied.
+
+### 4. Build with the billing key
+
+The key is already in `.env`. Rebuild:
 
 ```powershell
 npm run build:mobile
 npx cap sync android
 cd android
 $env:JAVA_HOME='C:\Android\jdk21\jdk-21.0.12.1+1'
-.\gradlew.bat bundleRelease
+.\gradlew.bat bundleRelease assembleRelease
 ```
 
-Upload:
+Upload the new AAB from `android/app/build/outputs/bundle/release/`.
 
-```text
-playstore/quant-desk-ai-1.0.0-release.aab
-```
+### 5. Test purchases
 
-or the newly rebuilt AAB in `android/app/build/outputs/bundle/release/`.
+Play Billing only works for builds installed **from Google Play**, not a sideloaded APK.
 
-## Step 4 — Test purchases
+1. Play Console → **Setup** → **License testing** → add your Google account.
+2. Upload the new AAB to **Closed testing**.
+3. Join the test link with a licensed test account.
+4. Install from Play.
+5. Open Plans → Subscribe → complete the test purchase.
+6. Confirm the plan changes to AI Pro / Desk Pro.
+7. Tap **Restore purchases** and confirm it restores.
+8. Cancel in Google Play and confirm the plan returns to Free after the paid period.
 
-Play Billing only works for builds installed from Google Play, not a sideloaded APK.
+### 6. Promote
 
-1. Play Console → **Setup** → **License testing**.
-2. Add your Google account and any test accounts.
-3. Upload the AAB to **Closed testing**.
-4. Join the test link with a test account.
-5. Install from Play.
-6. Open Plans → Subscribe → complete the test purchase.
-7. Confirm the plan changes to AI Pro / Desk Pro.
-8. Tap **Restore purchases** and confirm it restores.
-9. Cancel in Google Play and confirm the plan returns to Free after the paid period.
-
-## Step 5 — Promote
-
-1. Complete store listing, screenshots, icon, feature graphic.
+1. Complete store listing, screenshots, icon and feature graphic.
 2. Complete Data safety, content rating and financial features declarations.
-3. Fix the pre-launch report.
+3. Fix any pre-launch report issues.
 4. Promote closed testing → production.
 5. Roll out.
 
-If the developer account is a new personal account, Google currently requires **12 testers for 14 days** of closed testing before production.
+New personal developer accounts currently require **12 testers for 14 days** of closed testing before production.
 
 ## What happens after setup
 
@@ -132,10 +131,11 @@ If the developer account is a new personal account, Google currently requires **
 - RevenueCat validates the receipt and updates the entitlement.
 - The app reads the entitlement at launch.
 - Restore purchases works without a backend.
-- Cancellations and billing issues are reflected after RevenueCat refreshes customer info.
+- Cancellations and billing issues show after RevenueCat refreshes customer info.
 
 ## Important
 
 - Never put the Google service-account JSON inside the app. Only the RevenueCat **public SDK key** goes into the mobile build.
-- The current release AAB has **no billing key**, so it runs on the free tier. Rebuild after adding the key.
-- Do not submit a build with broken purchase buttons. Add the key and products first.
+- Product IDs and base plan IDs are permanent after creation.
+- RevenueCat identifies Play subscriptions as `subscriptionId:basePlanId`; that is why the app uses `qd_ai_pro:monthly`, not `qd_ai_monthly`.
+- Do not submit a build with broken purchase buttons. Connect Play and apply the catalog first.

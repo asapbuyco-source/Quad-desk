@@ -148,7 +148,9 @@ const MobilePlans: React.FC<Props> = ({ plan, onPlan }) => {
         </div>
 
         <div className="relative rounded-2xl border border-brand-accent/40 bg-gradient-to-br from-brand-accent/[0.12] to-purple-500/[0.06] p-4">
-          <span className="absolute right-3 top-3 rounded-full bg-brand-accent/20 px-2 py-0.5 text-[8px] font-black uppercase tracking-wider text-brand-accent">Best value</span>
+          {annual && (
+            <span className="absolute right-3 top-3 rounded-full bg-brand-accent/20 px-2 py-0.5 text-[8px] font-black uppercase tracking-wider text-brand-accent">Best value</span>
+          )}
           <div className="flex items-center gap-2">
             <Sparkles size={14} className="text-brand-accent" />
             <h2 className="text-[13px] font-bold text-white">AI Pro</h2>

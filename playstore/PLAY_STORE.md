@@ -72,19 +72,27 @@ Terms: https://quantdeskterminal.com/terms
 
 ## Subscriptions to create in Play Console
 
-Create these subscription products and base plans, then connect them in RevenueCat:
+Use two Play subscriptions, each with monthly and annual base plans:
 
-| Product ID | Plan | Price |
-|---|---|---|
-| `qd_ai_monthly` | AI Pro monthly | $9 / month |
-| `qd_ai_annual` | AI Pro annual | $86 / year |
-| `qd_desk_monthly` | Desk Pro monthly | $24 / month |
-| `qd_desk_annual` | Desk Pro annual | $228 / year |
+| Play subscription ID | Base plan | Plan | Price |
+|---|---|---|---|
+| `qd_ai_pro` | `monthly` | AI Pro monthly | $9 / month |
+| `qd_ai_pro` | `annual` | AI Pro annual | $86 / year |
+| `qd_desk_pro` | `monthly` | Desk Pro monthly | $24 / month |
+| `qd_desk_pro` | `annual` | Desk Pro annual | $228 / year |
 
 RevenueCat:
 - Entitlement `ai_pro` → AI Pro products.
-- Entitlement `desk_pro` → Desk Pro products.
-- Offering package identifiers should match the product IDs, or the app will fall back to the static price display.
+- Entitlement `desk_pro` → Desk Pro products (includes AI Pro).
+- Offering `default` with packages `ai_monthly`, `ai_annual`, `desk_monthly`, `desk_annual`.
+
+The catalog is already created in RevenueCat. The Play side can be pushed with the RevenueCat CLI after Google Play is connected:
+
+```powershell
+rc setup google appe840d8ab9f --package com.quantdesk.ai
+rc products store plan appe840d8ab9f --file playstore/play-catalog.csv
+rc products store apply <plan-id> --yes
+```
 
 Build-time variables:
 
@@ -92,13 +100,13 @@ Build-time variables:
 VITE_REVENUECAT_ANDROID_KEY=goog_...
 VITE_RC_ENTITLEMENT_AI=ai_pro
 VITE_RC_ENTITLEMENT_DESK=desk_pro
-VITE_PLAY_AI_MONTHLY_ID=qd_ai_monthly
-VITE_PLAY_AI_ANNUAL_ID=qd_ai_annual
-VITE_PLAY_DESK_MONTHLY_ID=qd_desk_monthly
-VITE_PLAY_DESK_ANNUAL_ID=qd_desk_annual
+VITE_PLAY_AI_MONTHLY_ID=qd_ai_pro:monthly
+VITE_PLAY_AI_ANNUAL_ID=qd_ai_pro:annual
+VITE_PLAY_DESK_MONTHLY_ID=qd_desk_pro:monthly
+VITE_PLAY_DESK_ANNUAL_ID=qd_desk_pro:annual
 ```
 
-Without these values the app runs on the free tier and shows a billing-not-connected notice. Do not submit the production build until the Play products and RevenueCat key are set.
+The RevenueCat SDK identifier for a Play subscription is `subscriptionId:basePlanId`. Without these values the app runs on the free tier and shows a billing-not-connected notice. Do not submit the production build until the Play products and RevenueCat key are set.
 
 ## Build commands
 

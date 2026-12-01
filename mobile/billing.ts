@@ -7,10 +7,10 @@ export const ENTITLEMENT_AI = env('VITE_RC_ENTITLEMENT_AI') || 'ai_pro';
 export const ENTITLEMENT_DESK = env('VITE_RC_ENTITLEMENT_DESK') || 'desk_pro';
 
 export const PLAY_PRODUCTS = {
-  aiMonthly: env('VITE_PLAY_AI_MONTHLY_ID') || 'qd_ai_monthly',
-  aiAnnual: env('VITE_PLAY_AI_ANNUAL_ID') || 'qd_ai_annual',
-  deskMonthly: env('VITE_PLAY_DESK_MONTHLY_ID') || 'qd_desk_monthly',
-  deskAnnual: env('VITE_PLAY_DESK_ANNUAL_ID') || 'qd_desk_annual',
+  aiMonthly: env('VITE_PLAY_AI_MONTHLY_ID') || 'qd_ai_pro:monthly',
+  aiAnnual: env('VITE_PLAY_AI_ANNUAL_ID') || 'qd_ai_pro:annual',
+  deskMonthly: env('VITE_PLAY_DESK_MONTHLY_ID') || 'qd_desk_pro:monthly',
+  deskAnnual: env('VITE_PLAY_DESK_ANNUAL_ID') || 'qd_desk_pro:annual',
 };
 
 export type PlanTier = 'free' | 'ai' | 'desk';

@@ -1,6 +1,9 @@
 ================================================================================
 RENDER DEPLOYMENT — FRONTEND + BACKEND ONLY (no trading bot)
 Prepared: 2026-10-26
+
+SUPERSEDED: the backend now runs on Railway. See RAILWAY.md.
+This file is kept as the old Render runbook for rollback reference.
 ================================================================================
 
 WHAT GETS DEPLOYED

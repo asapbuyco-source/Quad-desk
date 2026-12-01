@@ -1,4 +1,4 @@
-# nixpacks.toml — Bot service ONLY (frontend is on Netlify, backend on Render)
+# nixpacks.toml — Bot service ONLY (frontend on Vercel, backend on Railway)
 #
 # - python312: Nix Python runtime
 # - libstdc++6: Ubuntu apt package that provides libstdc++.so.6, required by

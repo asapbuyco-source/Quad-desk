@@ -1,0 +1,9 @@
+row_type,store,store_identifier,product_type,display_name,title,duration,territory,amount,currency,available,available_in_new_territories,play_store_base_plan_type,play_store_other_regions_usd_amount,play_store_other_regions_usd_currency,play_store_other_regions_eur_amount,play_store_other_regions_eur_currency
+product,play_store,qd_ai_pro:monthly,subscription,AI Pro Monthly,AI Pro Monthly,P1M,,,,,true,auto_renewing,9.00,USD,9.00,EUR
+product,play_store,qd_ai_pro:annual,subscription,AI Pro Annual,AI Pro Annual,P1Y,,,,,true,auto_renewing,86.00,USD,86.00,EUR
+product,play_store,qd_desk_pro:monthly,subscription,Desk Pro Monthly,Desk Pro Monthly,P1M,,,,,true,auto_renewing,24.00,USD,24.00,EUR
+product,play_store,qd_desk_pro:annual,subscription,Desk Pro Annual,Desk Pro Annual,P1Y,,,,,true,auto_renewing,228.00,USD,228.00,EUR
+price,play_store,qd_ai_pro:monthly,,,,,US,9.00,USD,true,,,,,,
+price,play_store,qd_ai_pro:annual,,,,,US,86.00,USD,true,,,,,,
+price,play_store,qd_desk_pro:monthly,,,,,US,24.00,USD,true,,,,,,
+price,play_store,qd_desk_pro:annual,,,,,US,228.00,USD,true,,,,,,

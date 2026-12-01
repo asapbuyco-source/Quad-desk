@@ -2018,6 +2018,8 @@ async def funding_history(symbol: str = "BTCUSDT", limit: int = 42):
         async with httpx.AsyncClient(timeout=15.0) as client:
             rows = (await client.get("https://fapi.binance.com/fapi/v1/fundingRate",
                                      params={"symbol": sym, "limit": limit})).json()
+        if not isinstance(rows, list):
+            raise RuntimeError(f"Binance funding feed error: {rows}")
         pts = [{"t": r["fundingTime"], "rate": float(r["fundingRate"]),
                 "mark": float(r.get("markPrice") or 0)} for r in rows]
         out["history"] = pts
