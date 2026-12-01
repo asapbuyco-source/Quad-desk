@@ -1,5 +1,7 @@
 # Quant Desk AI — Google Play release pack
 
+Step-by-step Play Console fields, declarations and data-safety answers: **`playstore/PLAY_CONSOLE_SETUP.md`**.
+
 ## App identity
 
 - **App name:** Quant Desk AI
