@@ -65,13 +65,13 @@ Quant Desk AI: Market Desk
 ### Short description (80 characters max)
 
 ```text
-AI crypto desk with live funding, CVD, liquidations and macro trends.
+AI market-data desk for crypto derivatives, with live flow and macro context.
 ```
 
 ### Full description
 
 ```text
-Quant Desk AI is an AI-first crypto derivatives assistant. Ask a question and it reads live cross-venue prices, funding, open interest, CVD, liquidation clusters, positioning and macro trends before answering.
+Quant Desk AI is a market-data and analytics app for crypto derivatives. Ask a question and it reads live cross-venue prices, funding, open interest, CVD, liquidation clusters, positioning and macro trends before answering.
 
 WHAT YOU GET
 - Desk AI: ask about the chart, flow, liquidations, funding, macro or any board.
@@ -79,7 +79,7 @@ WHAT YOU GET
 - CVD and order flow: Binance, Coinbase and Hyperliquid tape, plus 1m–1d flow windows.
 - Macro trends: Fed funds, CPI, 10Y-2Y curve, dollar index and VIX, with 1m/3m direction.
 - AI Macro Strategy and ULIS: directional bias, cascade risk and a written read from live data.
-- Movable charts with a composite bias strip, funding, positioning and liquidation signals.
+- Movable charts with a composite bias strip, funding, positioning and liquidation context.
 - Funding, open interest and liquidation context.
 - Price alerts from the header bell, with local Android notifications.
 - Every panel prints its source and timestamp. Missing data is reported, not invented.
@@ -87,12 +87,12 @@ WHAT YOU GET
 PLANS
 - Free: 5 AI questions per day and live market snapshots.
 - AI Pro: 100 questions per day, macro trends and deeper CVD context.
-- Desk Pro: 200 questions per day and full access to the Quant Desk web terminal.
+- Desk Pro: 200 questions per day and access to the Quant Desk web research terminal.
 
 Subscriptions are sold through Google Play. Cancel anytime in Google Play. Prices are shown in the app before purchase.
 
 IMPORTANT
-Quant Desk is not a broker, exchange, wallet or investment adviser. It does not execute trades or hold funds. Crypto derivatives are high risk. Data may be delayed or incomplete. Nothing in the app is investment advice.
+Quant Desk is a data and analytics product. It does not provide order execution, custody, or investment advice. Crypto derivatives are high risk. Data may be delayed or incomplete. Nothing in the app is investment advice.
 
 Support: support@quantdeskterminal.com
 Privacy: https://quantdeskterminal.com/privacy
