@@ -32,7 +32,7 @@ export const MobilePage: React.FC<{
         </button>
         <div className="min-w-0">
           <h1 className="truncate text-[14px] font-bold text-white">{title}</h1>
-          {subtitle && <p className="truncate font-mono text-[8px] text-slate-600">{subtitle}</p>}
+          {subtitle && <p className="truncate font-mono text-[8px] text-slate-500">{subtitle}</p>}
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2">

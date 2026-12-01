@@ -7,44 +7,192 @@
   <meta name="description" content="Quant Desk AI — an AI-first crypto derivatives assistant with live cross-venue prices, CVD, funding, liquidations and macro trends." />
   <title>Quant Desk AI</title>
   <style>
-    html,body,#root{height:100%;margin:0;background:#050505}
-    #boot{height:100%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 0%,#18181b 0%,#050505 70%);color:#e4e4e7;font-family:Inter,system-ui,sans-serif}
-    #boot .mark{display:flex;flex-direction:column;align-items:center;gap:12px}
-    #boot .logo{width:64px;height:64px;border-radius:18px;background:linear-gradient(135deg,#3b82f6,#a855f7);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:22px;color:#fff;box-shadow:0 16px 40px -12px rgba(59,130,246,.8)}
-    #boot .name{font-size:12px;font-weight:800;letter-spacing:.18em}
-    #boot .sub{font-size:10px;color:#71717a;font-family:ui-monospace,monospace}
+    html, body, #root { height: 100%; margin: 0; background: #050505; }
+    #root { position: relative; z-index: 1; }
+
+    #boot {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 8%, rgba(37, 99, 235, 0.22) 0%, rgba(5, 5, 5, 0) 46%),
+        radial-gradient(circle at 50% 100%, rgba(168, 85, 247, 0.12) 0%, rgba(5, 5, 5, 0) 52%),
+        #050505;
+      color: #e4e4e7;
+      font-family: Inter, system-ui, sans-serif;
+      transition: opacity 0.45s ease;
+    }
+    #boot::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(circle at 50% 45%, black 0%, transparent 72%);
+      -webkit-mask-image: radial-gradient(circle at 50% 45%, black 0%, transparent 72%);
+      pointer-events: none;
+    }
+    #boot.hide { opacity: 0; pointer-events: none; }
+
+    .boot-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 24px;
+      text-align: center;
+    }
+    .boot-logo {
+      width: 84px;
+      height: auto;
+      border-radius: 18px;
+      filter: drop-shadow(0 18px 40px rgba(34, 211, 238, 0.35));
+      animation: float 3.2s ease-in-out infinite;
+    }
+    .boot-name {
+      margin-top: 2px;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.2em;
+      color: #fff;
+    }
+    .boot-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 9px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #71717a;
+    }
+    .boot-chart {
+      width: 250px;
+      height: 92px;
+      overflow: visible;
+      margin-top: 8px;
+    }
+    .boot-chart .grid line { stroke: rgba(255,255,255,0.06); }
+    .boot-chart .area { fill: url(#bootArea); opacity: 0.55; }
+    .boot-chart .line {
+      fill: none;
+      stroke: url(#bootStroke);
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 520;
+      stroke-dashoffset: 520;
+      animation: draw 2.1s cubic-bezier(.22,.7,.25,1) infinite;
+      filter: drop-shadow(0 0 6px rgba(59,130,246,0.6));
+    }
+    .boot-chart .dot {
+      fill: #22d3ee;
+      filter: drop-shadow(0 0 7px #22d3ee);
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+    .boot-bar {
+      width: 180px;
+      height: 2px;
+      margin-top: 6px;
+      border-radius: 99px;
+      background: rgba(255,255,255,0.08);
+      overflow: hidden;
+    }
+    .boot-bar span {
+      display: block;
+      height: 100%;
+      width: 42%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #3b82f6, #22d3ee, #a855f7);
+      animation: slide 1.5s ease-in-out infinite;
+    }
+    .sub {
+      margin-top: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 9px;
+      color: #71717a;
+    }
+    .sub.error { color: #fb7185; max-width: 280px; line-height: 1.5; }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    @keyframes draw {
+      0% { stroke-dashoffset: 520; }
+      55%, 100% { stroke-dashoffset: 0; }
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.45; transform: scale(0.7); }
+      50% { opacity: 1; transform: scale(1.25); }
+    }
+    @keyframes slide {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(260%); }
+    }
   </style>
   <script>
     (function () {
-      function showBoot(text) {
+      function showBoot(text, isError) {
         var el = document.querySelector('#boot .sub');
-        if (el) el.textContent = text;
+        if (el) {
+          el.textContent = text;
+          if (isError) el.classList.add('error');
+        }
       }
       window.addEventListener('error', function (e) {
-        showBoot('ERR: ' + (e.message || String(e.error || 'script error')));
+        showBoot('ERR: ' + (e.message || String(e.error || 'script error')), true);
       });
       window.addEventListener('unhandledrejection', function (e) {
         var r = e.reason;
-        showBoot('ERR: ' + (r && (r.message || r.toString ? r.toString() : r) || 'promise error'));
+        showBoot('ERR: ' + (r && (r.message || (r.toString ? r.toString() : r)) || 'promise error'), true);
       });
       setTimeout(function () {
-        if (document.getElementById('boot')) {
-          showBoot('still loading · check connection');
+        if (document.getElementById('boot') && !document.getElementById('boot').classList.contains('hide')) {
+          showBoot('still loading — check connection');
         }
       }, 10000);
     })();
   </script>
 </head>
 <body>
-  <div id="root">
-    <div id="boot">
-      <div class="mark">
-        <div class="logo">QD</div>
-        <div class="name">QUANT DESK AI</div>
-        <div class="sub">loading live market…</div>
-      </div>
+  <div id="boot">
+    <div class="boot-wrap">
+      <img class="boot-logo" src="./logo-mark.png" alt="" />
+      <div class="boot-name">QUANT DESK AI</div>
+      <div class="boot-tag">live market intelligence</div>
+      <svg class="boot-chart" viewBox="0 0 250 92" aria-hidden="true">
+        <defs>
+          <linearGradient id="bootStroke" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#3b82f6" />
+            <stop offset="55%" stop-color="#22d3ee" />
+            <stop offset="100%" stop-color="#a855f7" />
+          </linearGradient>
+          <linearGradient id="bootArea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.32" />
+            <stop offset="100%" stop-color="#22d3ee" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        <g class="grid">
+          <line x1="0" y1="22" x2="250" y2="22" />
+          <line x1="0" y1="46" x2="250" y2="46" />
+          <line x1="0" y1="70" x2="250" y2="70" />
+        </g>
+        <polygon class="area" points="0,72 18,66 36,69 54,54 72,59 90,44 108,49 126,34 144,39 162,25 180,31 198,17 216,22 234,12 250,16 250,92 0,92" />
+        <polyline class="line" points="0,72 18,66 36,69 54,54 72,59 90,44 108,49 126,34 144,39 162,25 180,31 198,17 216,22 234,12 250,16" />
+        <circle class="dot" cx="250" cy="16" r="3.5" />
+      </svg>
+      <div class="boot-bar"><span></span></div>
+      <div class="sub">connecting to live market…</div>
     </div>
   </div>
+  <div id="root"></div>
   <script type="module" src="/main.tsx"></script>
 </body>
 </html>

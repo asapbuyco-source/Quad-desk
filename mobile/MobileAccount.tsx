@@ -17,7 +17,7 @@ const MobileAccount: React.FC<{ plan: PlanState; onRestore: () => void; onPlans:
     <div className="h-full overflow-y-auto px-4 pb-6">
       <div className="py-3">
         <h1 className="text-[15px] font-bold text-white">Account</h1>
-        <p className="font-mono text-[9px] text-slate-600">Quant Desk AI · Android</p>
+        <p className="font-mono text-[9px] text-slate-500">Quant Desk AI · Android</p>
       </div>
 
       <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-brand-accent/[0.1] to-purple-500/[0.05] p-4">
@@ -49,7 +49,7 @@ const MobileAccount: React.FC<{ plan: PlanState; onRestore: () => void; onPlans:
             className="flex items-center justify-between border-b border-white/[0.04] px-4 py-3 text-[12px] text-slate-300 last:border-0 active:bg-white/5"
           >
             {l.label}
-            <ExternalLink size={12} className="text-slate-600" />
+            <ExternalLink size={12} className="text-slate-500" />
           </a>
         ))}
       </div>
@@ -70,7 +70,7 @@ const MobileAccount: React.FC<{ plan: PlanState; onRestore: () => void; onPlans:
         </span>
       </div>
 
-      <div className="mt-6 text-center font-mono text-[9px] text-slate-700">
+      <div className="mt-6 text-center font-mono text-[9px] text-slate-600">
         Version 1.0.0 · package com.quantdesk.ai
       </div>
     </div>

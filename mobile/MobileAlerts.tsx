@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, Bell, BellRing, Loader2, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Bell, BellRing, Loader2, Plus, Trash2 } from 'lucide-react';
 import { getJson } from './api';
 
 type Direction = 'above' | 'below';
@@ -51,7 +51,7 @@ async function notify(title: string, body: string) {
   } catch { /* ignore */ }
 }
 
-const MobileAlerts: React.FC<{ symbol: string }> = ({ symbol }) => {
+const MobileAlerts: React.FC<{ symbol: string; onBack?: () => void }> = ({ symbol, onBack }) => {
   const [alerts, setAlerts] = useState<PriceAlert[]>(readAlerts);
   const [form, setForm] = useState<{ symbol: string; direction: Direction; price: string }>({
     symbol, direction: 'above', price: '',
@@ -166,11 +166,18 @@ const MobileAlerts: React.FC<{ symbol: string }> = ({ symbol }) => {
   return (
     <div className="h-full overflow-y-auto px-4 pb-6">
       <div className="flex items-center justify-between py-3">
-        <div>
-          <h1 className="text-[15px] font-bold text-white">Price alerts</h1>
-          <p className="font-mono text-[9px] text-slate-600">
-            {current ? `${form.symbol.replace('USDT', '')} $${current.toLocaleString(undefined, { maximumFractionDigits: 2 })}` : 'checked every 20s while the app is open'}
-          </p>
+        <div className="flex min-w-0 items-center gap-2">
+          {onBack && (
+            <button onClick={onBack} className="rounded-lg border border-white/10 p-1.5 text-slate-400 active:bg-white/10" aria-label="Back">
+              <ArrowLeft size={15} />
+            </button>
+          )}
+          <div className="min-w-0">
+            <h1 className="text-[15px] font-bold text-white">Price alerts</h1>
+            <p className="truncate font-mono text-[9px] text-slate-500">
+              {current ? `${form.symbol.replace('USDT', '')} $${current.toLocaleString(undefined, { maximumFractionDigits: 2 })}` : 'checked every 20s while the app is open'}
+            </p>
+          </div>
         </div>
         <span className="flex items-center gap-1 rounded-full bg-white/5 px-2 py-1 font-mono text-[9px] text-slate-400">
           <BellRing size={11} /> {active.length} active
@@ -240,7 +247,7 @@ const MobileAlerts: React.FC<{ symbol: string }> = ({ symbol }) => {
               </div>
               <div className="font-mono text-[10px] text-slate-500">${a.price.toLocaleString(undefined, { maximumFractionDigits: 2 })}</div>
             </div>
-            <button onClick={() => remove(a.id)} className="rounded-lg p-2 text-slate-600 active:text-rose-400">
+            <button onClick={() => remove(a.id)} className="rounded-lg p-2 text-slate-500 active:text-rose-400">
               <Trash2 size={14} />
             </button>
           </div>
@@ -266,7 +273,7 @@ const MobileAlerts: React.FC<{ symbol: string }> = ({ symbol }) => {
         ))}
       </div>
 
-      <p className="mt-5 text-center font-mono text-[8px] leading-relaxed text-slate-600">
+      <p className="mt-5 text-center font-mono text-[8px] leading-relaxed text-slate-500">
         Alerts are checked every 20 seconds while the app is open. Local notifications need Android notification permission.
         This is not a server-side 24/7 alert service.
       </p>

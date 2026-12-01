@@ -57,12 +57,12 @@ const MobileLiquidations: React.FC<{ symbol: string; onBack: () => void }> = ({ 
         <Card>
           <Label>Longs liquidated</Label>
           <div className="mt-1 font-mono text-xl font-black text-rose-400">{usd(data?.totals.long_usd || 0)}</div>
-          <div className="font-mono text-[8px] text-slate-600">{data?.totals.count || 0} forced orders</div>
+          <div className="font-mono text-[8px] text-slate-500">{data?.totals.count || 0} forced orders</div>
         </Card>
         <Card>
           <Label>Shorts liquidated</Label>
           <div className="mt-1 font-mono text-xl font-black text-emerald-400">{usd(data?.totals.short_usd || 0)}</div>
-          <div className="font-mono text-[8px] text-slate-600">{data?.buffered || 0} buffered</div>
+          <div className="font-mono text-[8px] text-slate-500">{data?.buffered || 0} buffered</div>
         </Card>
       </div>
 
@@ -86,7 +86,7 @@ const MobileLiquidations: React.FC<{ symbol: string; onBack: () => void }> = ({ 
                 <span className="font-mono text-[11px] font-bold text-white">{x.symbol.replace('USDT', '')}</span>
                 <span className={`font-mono text-[8px] uppercase ${x.side === 'long' ? 'text-rose-400' : 'text-emerald-400'}`}>{x.side}</span>
               </div>
-              <div className="font-mono text-[8px] text-slate-600">{x.venue || 'venue'} · ${num(x.price)} · {new Date(x.t).toLocaleTimeString([], { hour12: false })}</div>
+              <div className="font-mono text-[8px] text-slate-500">{x.venue || 'venue'} · ${num(x.price)} · {new Date(x.t).toLocaleTimeString([], { hour12: false })}</div>
             </div>
             <span className="font-mono text-[11px] font-bold text-slate-300">{usd(x.notional)}</span>
           </div>
@@ -104,13 +104,13 @@ const MobileLiquidations: React.FC<{ symbol: string; onBack: () => void }> = ({ 
             </div>
             <div className="text-right">
               <div className="font-mono text-[9px] text-slate-400">{pct(l.distance_pct)}</div>
-              <div className="font-mono text-[8px] text-slate-600">{usd(l.notional_usd)}</div>
+              <div className="font-mono text-[8px] text-slate-500">{usd(l.notional_usd)}</div>
             </div>
           </div>
         ))}
         {!model?.levels?.length && <div className="p-2"><Empty>Model levels unavailable.</Empty></div>}
       </div>
-      <p className="mt-3 text-center font-mono text-[8px] text-slate-600">
+      <p className="mt-3 text-center font-mono text-[8px] text-slate-500">
         Model estimate from open interest and long/short ratio. Not exchange positions. Recorded {data?.as_of || '—'}.
       </p>
     </MobilePage>

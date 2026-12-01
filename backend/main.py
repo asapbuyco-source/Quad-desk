@@ -1279,17 +1279,36 @@ FRANKFURTER_BASE = "https://api.frankfurter.dev/v1"
 
 
 @app.get("/fx")
-async def get_fx(base: str = "USD", symbols: str = "EUR,GBP,JPY,CHF,CAD,AUD"):
-    """Latest ECB reference rates via Frankfurter (no API key required)."""
+async def get_fx(base: str = "USD", symbols: str = "EUR,GBP,JPY,CHF,CAD,AUD,NOK"):
+    """Latest reference FX rates. Frankfurter first, open.er-api fallback."""
+    wanted = [s.strip().upper() for s in symbols.split(",") if s.strip()]
     try:
         async with httpx.AsyncClient(timeout=15.0) as client:
             r = await client.get(f"{FRANKFURTER_BASE}/latest",
-                                 params={"base": base, "symbols": symbols})
+                                 params={"base": base, "symbols": ",".join(wanted)})
             r.raise_for_status()
-            return r.json()
+            data = r.json()
+            if data.get("rates"):
+                return data
     except Exception as e:
         logger.warning(f"[Frankfurter] fetch failed: {e}")
-        return {"base": base, "rates": {}, "note": "fx unavailable"}
+    try:
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            r = await client.get(f"https://open.er-api.com/v6/latest/{base}")
+            r.raise_for_status()
+            data = r.json()
+            rates = data.get("rates") or {}
+            filtered = {k: rates[k] for k in wanted if k in rates}
+            if filtered:
+                return {
+                    "base": base,
+                    "date": str(data.get("time_last_update_utc", ""))[:16],
+                    "rates": filtered,
+                    "source": "open.er-api.com",
+                }
+    except Exception as e:
+        logger.warning(f"[open.er-api] fetch failed: {e}")
+    return {"base": base, "rates": {}, "note": "fx unavailable"}
 
 
 # ── Cross-venue derivatives (Binance / OKX / Bybit — public, no key) ───────

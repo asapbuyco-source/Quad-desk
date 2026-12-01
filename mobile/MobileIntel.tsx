@@ -35,7 +35,7 @@ const MobileIntel: React.FC<{ symbol: string; onBack: () => void }> = ({ symbol,
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/5">
           <div className={`h-full ${avg != null && avg < 0 ? 'bg-rose-500' : 'bg-emerald-500'}`} style={{ width: `${avg == null ? 50 : Math.min(100, Math.max(8, Math.abs(avg) * 100))}%` }} />
         </div>
-        <div className="mt-1 font-mono text-[8px] text-slate-600">{data?.count || 0} headlines · source marketaux</div>
+        <div className="mt-1 font-mono text-[8px] text-slate-500">{data?.count || 0} headlines · source marketaux</div>
       </Card>
 
       <h2 className="mt-4 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400"><Newspaper size={12} /> Headlines</h2>
@@ -45,7 +45,7 @@ const MobileIntel: React.FC<{ symbol: string; onBack: () => void }> = ({ symbol,
             className="flex items-start justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.03] p-3 active:bg-white/[0.06]">
             <div className="min-w-0">
               <div className="text-[12px] leading-snug text-slate-200">{a.title}</div>
-              <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-[8px] text-slate-600">
+              <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-[8px] text-slate-500">
                 <span>{a.source || 'news'}</span>
                 {a.published_at && <span>{new Date(a.published_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>}
                 {a.sentiment != null && (
@@ -55,12 +55,12 @@ const MobileIntel: React.FC<{ symbol: string; onBack: () => void }> = ({ symbol,
                 )}
               </div>
             </div>
-            <ExternalLink size={12} className="mt-0.5 shrink-0 text-slate-600" />
+            <ExternalLink size={12} className="mt-0.5 shrink-0 text-slate-500" />
           </a>
         ))}
         {!data?.articles?.length && <Empty>{loading ? 'Loading headlines…' : 'No headlines returned.'}</Empty>}
       </div>
-      <p className="mt-3 text-center font-mono text-[8px] text-slate-600">Recorded {data?.as_of || '—'} · not investment advice</p>
+      <p className="mt-3 text-center font-mono text-[8px] text-slate-500">Recorded {data?.as_of || '—'} · not investment advice</p>
     </MobilePage>
   );
 };

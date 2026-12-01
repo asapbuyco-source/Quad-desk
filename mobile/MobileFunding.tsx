@@ -49,14 +49,14 @@ const MobileFunding: React.FC<{ symbol: string; onBack: () => void }> = ({ symbo
           <div className={`mt-1 font-mono text-2xl font-black ${ratePct == null ? 'text-slate-400' : ratePct >= 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
             {ratePct == null ? '—' : `${ratePct >= 0 ? '+' : ''}${ratePct.toFixed(4)}%`}
           </div>
-          <div className="font-mono text-[8px] text-slate-600">per settlement</div>
+          <div className="font-mono text-[8px] text-slate-500">per settlement</div>
         </Card>
         <Card>
           <Label>Accumulated</Label>
           <div className={`mt-1 font-mono text-2xl font-black ${(hist?.accumulated_pct || 0) >= 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
             {hist?.accumulated_pct == null ? '—' : `${hist.accumulated_pct >= 0 ? '+' : ''}${hist.accumulated_pct.toFixed(3)}%`}
           </div>
-          <div className="font-mono text-[8px] text-slate-600">{hist?.settlements || 0} settlements</div>
+          <div className="font-mono text-[8px] text-slate-500">{hist?.settlements || 0} settlements</div>
         </Card>
       </div>
 
@@ -68,7 +68,7 @@ const MobileFunding: React.FC<{ symbol: string; onBack: () => void }> = ({ symbo
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/5">
           <div className="h-full bg-brand-accent" style={{ width: `${Math.min(100, Math.abs(hist?.annualized_pct || 0) / 2)}%` }} />
         </div>
-        <div className="mt-1 font-mono text-[8px] text-slate-600">Mark ${num(latest?.mark)} · source binance-fapi</div>
+        <div className="mt-1 font-mono text-[8px] text-slate-500">Mark ${num(latest?.mark)} · source binance-fapi</div>
       </Card>
 
       <h2 className="mt-4 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400"><Gauge size={12} /> Cross-venue funding</h2>
@@ -122,7 +122,7 @@ const MobileFunding: React.FC<{ symbol: string; onBack: () => void }> = ({ symbo
           <div key={r.symbol} className="flex items-center justify-between border-b border-white/[0.04] px-3 py-2 last:border-0">
             <div>
               <div className="font-mono text-[11px] text-white">{r.symbol.replace('USDT', '')}</div>
-              <div className="font-mono text-[8px] text-slate-600">OI {usd(r.oi_usd)}</div>
+              <div className="font-mono text-[8px] text-slate-500">OI {usd(r.oi_usd)}</div>
             </div>
             <div className="text-right">
               <div className={`font-mono text-[10px] ${r.oi_change_pct >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>{pct(r.oi_change_pct)}</div>

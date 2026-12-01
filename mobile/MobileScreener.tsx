@@ -55,7 +55,7 @@ const MobileScreener: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           <div key={r.symbol} className="grid grid-cols-[1fr_repeat(4,minmax(0,0.55fr))] gap-1 border-b border-white/[0.04] px-2 py-2 last:border-0">
             <div className="min-w-0">
               <div className="font-mono text-[10px] font-bold text-white">{r.symbol.replace('USDT', '')}</div>
-              <div className="font-mono text-[8px] text-slate-600">${num(r.price)} · {pct(r.change_24h)}</div>
+              <div className="font-mono text-[8px] text-slate-500">${num(r.price)} · {pct(r.change_24h)}</div>
             </div>
             {timeframes.slice(0, 3).map(t => (
               <span key={t} className={`text-right font-mono text-[9px] ${rsiTone(r.rsi[t])}`}>{r.rsi[t] == null ? '—' : Math.round(r.rsi[t]!)}</span>
@@ -66,7 +66,7 @@ const MobileScreener: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         {!rows.length && <div className="p-2"><Empty>{loading ? 'Loading RSI…' : 'No symbols match this filter.'}</Empty></div>}
       </div>
 
-      <div className="mt-3 flex items-center justify-between font-mono text-[8px] text-slate-600">
+      <div className="mt-3 flex items-center justify-between font-mono text-[8px] text-slate-500">
         <span className="flex items-center gap-1"><Thermometer size={10} /> RSI(14) · 15m / 1h / 4h</span>
         <span>{data?.as_of ? `recorded ${data.as_of}` : ''}</span>
       </div>

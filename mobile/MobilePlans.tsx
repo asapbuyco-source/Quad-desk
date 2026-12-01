@@ -207,12 +207,12 @@ const MobilePlans: React.FC<Props> = ({ plan, onPlan }) => {
 
       <button
         onClick={() => window.open(manageSubscriptionUrl(), '_system')}
-        className="mt-2 w-full text-center text-[10px] text-slate-600 underline"
+        className="mt-2 w-full text-center text-[10px] text-slate-500 underline"
       >
         Manage subscription in Google Play
       </button>
 
-      <p className="mt-4 text-center text-[9px] leading-relaxed text-slate-600">
+      <p className="mt-4 text-center text-[9px] leading-relaxed text-slate-500">
         Subscriptions auto-renew until cancelled in Google Play. Payment is charged to your Google Play account.
         Prices shown come from Google Play when available. Data only, not investment advice.
       </p>

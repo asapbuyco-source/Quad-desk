@@ -109,7 +109,7 @@ const MobileMarkets: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         ))}
         {!alt?.alts?.length && <Empty>No altseason data.</Empty>}
       </div>
-      <p className="mt-3 text-center font-mono text-[8px] text-slate-600">Recorded {compare?.as_of || '—'} · {days}d window · source binance-fapi</p>
+      <p className="mt-3 text-center font-mono text-[8px] text-slate-500">Recorded {compare?.as_of || '—'} · {days}d window · source binance-fapi</p>
     </MobilePage>
   );
 };

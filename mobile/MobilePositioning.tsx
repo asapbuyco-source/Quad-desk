@@ -65,7 +65,7 @@ const MobilePositioning: React.FC<{ symbol: string; onBack: () => void }> = ({ s
                 <div className="bg-emerald-500" style={{ width: `${Math.min(100, Math.max(0, longShare))}%` }} />
                 <div className="bg-rose-500" style={{ width: `${100 - Math.min(100, Math.max(0, longShare))}%` }} />
               </div>
-              <div className="mt-1 font-mono text-[8px] text-slate-600">
+              <div className="mt-1 font-mono text-[8px] text-slate-500">
                 {r.point?.long != null ? `L ${num(r.point.long, 0)}%` : ''}
                 {r.point?.short != null ? ` · S ${num(r.point.short, 0)}%` : ''}
                 {r.point?.buy != null ? `B ${num(r.point.buy, 0)} · S ${num(r.point.sell, 0)}` : ''}
@@ -105,7 +105,7 @@ const MobilePositioning: React.FC<{ symbol: string; onBack: () => void }> = ({ s
         ))}
         {(!data || !Object.keys(s).length) && <div className="p-2"><Empty>Positioning unavailable.</Empty></div>}
       </div>
-      <p className="mt-3 text-center font-mono text-[8px] text-slate-600">Recorded {data?.as_of || '—'} · period {period} · source binance-fapi</p>
+      <p className="mt-3 text-center font-mono text-[8px] text-slate-500">Recorded {data?.as_of || '—'} · period {period} · source binance-fapi</p>
     </MobilePage>
   );
 };

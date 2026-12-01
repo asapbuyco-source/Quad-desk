@@ -83,7 +83,7 @@ const MobileMarket: React.FC<{ symbol: string }> = ({ symbol }) => {
       <div className="flex items-center justify-between py-3">
         <div>
           <h1 className="text-[15px] font-bold text-white">Live market</h1>
-          <p className="font-mono text-[9px] text-slate-600">{symbol} · updated {updated ? new Date(updated).toLocaleTimeString([], { hour12: false }) : '…'}</p>
+          <p className="font-mono text-[9px] text-slate-500">{symbol} · updated {updated ? new Date(updated).toLocaleTimeString([], { hour12: false }) : '…'}</p>
         </div>
         <button onClick={() => load(true)} disabled={loading} className="rounded-lg border border-white/10 p-2 text-slate-400 active:bg-white/10 disabled:opacity-50">
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
@@ -111,12 +111,12 @@ const MobileMarket: React.FC<{ symbol: string }> = ({ symbol }) => {
         <div className="rounded-xl border border-white/5 bg-white/[0.03] p-3">
           <div className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-slate-500"><Activity size={10} /> Spot 5m</div>
           <div className={`mt-1 font-mono text-lg font-black ${flow5.spot >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>{flow5.spot >= 0 ? '+' : ''}{flow5.spot.toFixed(2)}</div>
-          <div className="font-mono text-[8px] text-slate-600">{flow?.spot?.intervals?.['5m']?.prints?.toLocaleString() || 0} prints</div>
+          <div className="font-mono text-[8px] text-slate-500">{flow?.spot?.intervals?.['5m']?.prints?.toLocaleString() || 0} prints</div>
         </div>
         <div className="rounded-xl border border-white/5 bg-white/[0.03] p-3">
           <div className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-slate-500"><Activity size={10} /> Perp 5m</div>
           <div className={`mt-1 font-mono text-lg font-black ${flow5.perp >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>{flow5.perp >= 0 ? '+' : ''}{flow5.perp.toFixed(2)}</div>
-          <div className="font-mono text-[8px] text-slate-600">{flow?.perp?.approx ? 'proxy' : 'taker flow'}</div>
+          <div className="font-mono text-[8px] text-slate-500">{flow?.perp?.approx ? 'proxy' : 'taker flow'}</div>
         </div>
       </div>
 
@@ -165,7 +165,7 @@ const MobileMarket: React.FC<{ symbol: string }> = ({ symbol }) => {
         <div className="mt-2 flex gap-2">
           {Object.entries(venueDeltas).map(([name, v]: any) => (
             <div key={name} className="flex-1 rounded-lg bg-black/30 px-2 py-1.5">
-              <div className="text-[8px] uppercase text-slate-600">{name}</div>
+              <div className="text-[8px] uppercase text-slate-500">{name}</div>
               <div className={`font-mono text-[10px] font-bold ${Number(v?.delta_usd) >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>{usd(Number(v?.delta_usd) || 0)}</div>
             </div>
           ))}

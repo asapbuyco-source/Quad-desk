@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Activity, Bell, CandlestickChart, Sparkles, User } from 'lucide-react';
+import { Activity, BarChart2, Bell, CandlestickChart, Sparkles, User } from 'lucide-react';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import MobileChat from './MobileChat';
 import MobileChart from './MobileChart';
 import MobileMarket from './MobileMarket';
 import MobileAlerts from './MobileAlerts';
+import MobileCVD from './MobileCVD';
 import MobileLiquidations from './MobileLiquidations';
 import MobileFunding from './MobileFunding';
 import MobilePositioning from './MobilePositioning';
@@ -12,14 +13,18 @@ import MobileScreener from './MobileScreener';
 import MobileWhales from './MobileWhales';
 import MobileMarkets from './MobileMarkets';
 import MobileIntel from './MobileIntel';
+import MobileMacro from './MobileMacro';
+import MobileStrategy from './MobileStrategy';
+import MobileULIS from './MobileULIS';
 import MobileMore from './MobileMore';
 import MobilePlans from './MobilePlans';
 import { getCustomerPlan, initBilling, localPlan, restore, type PlanState } from './billing';
 import logoMark from './assets/logo-mark.png';
 
 type Tab =
-  | 'ai' | 'chart' | 'market' | 'alerts' | 'more' | 'plans'
-  | 'liquidations' | 'funding' | 'positioning' | 'screener' | 'whales' | 'markets' | 'intel';
+  | 'ai' | 'chart' | 'market' | 'cvd' | 'alerts' | 'more' | 'plans'
+  | 'liquidations' | 'funding' | 'positioning' | 'screener' | 'whales' | 'markets' | 'intel'
+  | 'macro' | 'strategy' | 'ulis';
 
 const SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'DOGEUSDT'];
 
@@ -29,6 +34,7 @@ const MobileApp: React.FC = () => {
   const initialTab: Tab =
     shot === 'market' ? 'market' :
     shot === 'chart' ? 'chart' :
+    shot === 'cvd' ? 'cvd' :
     shot === 'alerts' ? 'alerts' :
     shot === 'plans' ? 'plans' :
     shot === 'liquidations' ? 'liquidations' :
@@ -38,16 +44,38 @@ const MobileApp: React.FC = () => {
     shot === 'whales' ? 'whales' :
     shot === 'markets' ? 'markets' :
     shot === 'intel' ? 'intel' :
+    shot === 'macro' ? 'macro' :
+    shot === 'strategy' ? 'strategy' :
+    shot === 'ulis' ? 'ulis' :
     shot === 'more' ? 'more' : 'ai';
   const [tab, setTab] = useState<Tab>(initialTab);
   const [symbol, setSymbol] = useState('BTCUSDT');
   const [plan, setPlan] = useState<PlanState>(localPlan());
   const [seed, setSeed] = useState<string>('');
+  const [alertsReturn, setAlertsReturn] = useState<Tab>('ai');
+  const [alertCount, setAlertCount] = useState(0);
 
   useEffect(() => {
     StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
     StatusBar.setBackgroundColor({ color: '#050505' }).catch(() => {});
     StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const apply = () => {
+      const h = vv?.height || window.innerHeight;
+      document.documentElement.style.setProperty('--app-height', `${Math.round(h)}px`);
+    };
+    apply();
+    vv?.addEventListener('resize', apply);
+    vv?.addEventListener('scroll', apply);
+    window.addEventListener('resize', apply);
+    return () => {
+      vv?.removeEventListener('resize', apply);
+      vv?.removeEventListener('scroll', apply);
+      window.removeEventListener('resize', apply);
+    };
   }, []);
 
   useEffect(() => {
@@ -65,6 +93,20 @@ const MobileApp: React.FC = () => {
     return () => { alive = false; };
   }, []);
 
+  useEffect(() => {
+    const read = () => {
+      try {
+        const raw = JSON.parse(localStorage.getItem('qdm.alerts.v1') || '[]');
+        setAlertCount(Array.isArray(raw) ? raw.filter((a: any) => !a.triggeredAt).length : 0);
+      } catch {
+        setAlertCount(0);
+      }
+    };
+    read();
+    const id = window.setInterval(read, 5000);
+    return () => window.clearInterval(id);
+  }, [tab]);
+
   const restorePlan = async () => {
     try {
       const next = await restore();
@@ -77,13 +119,17 @@ const MobileApp: React.FC = () => {
     setTab('ai');
   };
 
-  const planLabel = plan.tier === 'desk' ? 'Desk Pro' : plan.tier === 'ai' ? 'AI Pro' : 'Free';
+  const openAlerts = () => {
+    if (tab !== 'alerts') setAlertsReturn(tab);
+    setTab('alerts');
+  };
+
   const back = () => setTab('more');
-  const morePages: Tab[] = ['more', 'plans', 'liquidations', 'funding', 'positioning', 'screener', 'whales', 'markets', 'intel'];
+  const morePages: Tab[] = ['more', 'plans', 'liquidations', 'funding', 'positioning', 'screener', 'whales', 'markets', 'intel', 'macro', 'strategy', 'ulis'];
   const navActive = morePages.includes(tab) ? 'more' : tab;
 
   return (
-    <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#050505] text-slate-200">
+    <div className="flex h-[var(--app-height,100dvh)] flex-col overflow-hidden bg-[#050505] text-slate-200">
       <header className="shrink-0 border-b border-white/5 px-4 pb-2 pt-[calc(0.75rem+env(safe-area-inset-top))]">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -97,7 +143,7 @@ const MobileApp: React.FC = () => {
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <select
               value={symbol}
               onChange={e => setSymbol(e.target.value)}
@@ -106,14 +152,30 @@ const MobileApp: React.FC = () => {
               {SYMBOLS.map(s => <option key={s} value={s}>{s.replace('USDT', '')}</option>)}
             </select>
             <button
+              onClick={openAlerts}
+              aria-label="Price alerts"
+              className={`relative rounded-lg border p-1.5 ${
+                tab === 'alerts'
+                  ? 'border-brand-accent/40 bg-brand-accent/15 text-brand-accent'
+                  : 'border-white/10 bg-black/30 text-slate-400 active:bg-white/10'
+              }`}
+            >
+              <Bell size={14} />
+              {alertCount > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-brand-accent px-1 font-mono text-[7px] font-black text-white">
+                  {alertCount > 9 ? '9+' : alertCount}
+                </span>
+              )}
+            </button>
+            <button
               onClick={() => setTab('plans')}
-              className={`rounded-full border px-2 py-1 font-mono text-[8px] uppercase tracking-wider ${
+              className={`rounded-full border px-1.5 py-1 font-mono text-[7px] font-bold uppercase tracking-wider ${
                 plan.tier === 'free'
                   ? 'border-white/10 bg-white/5 text-slate-400'
                   : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
               }`}
             >
-              {planLabel}
+              {plan.tier === 'free' ? 'Free' : plan.tier === 'ai' ? 'AI' : 'Desk'}
             </button>
           </div>
         </div>
@@ -123,7 +185,8 @@ const MobileApp: React.FC = () => {
         {tab === 'ai' && <MobileChat symbol={symbol} plan={plan} seed={seed} onUpgrade={() => setTab('plans')} />}
         {tab === 'chart' && <MobileChart symbol={symbol} onAskAI={askAI} />}
         {tab === 'market' && <MobileMarket symbol={symbol} />}
-        {tab === 'alerts' && <MobileAlerts symbol={symbol} />}
+        {tab === 'cvd' && <MobileCVD symbol={symbol} onAskAI={askAI} />}
+        {tab === 'alerts' && <MobileAlerts symbol={symbol} onBack={() => setTab(alertsReturn)} />}
         {tab === 'more' && <MobileMore plan={plan} onRestore={restorePlan} onOpen={t => setTab(t)} />}
         {tab === 'plans' && <MobilePlans plan={plan} onPlan={setPlan} />}
         {tab === 'liquidations' && <MobileLiquidations symbol={symbol} onBack={back} />}
@@ -133,6 +196,9 @@ const MobileApp: React.FC = () => {
         {tab === 'whales' && <MobileWhales onBack={back} />}
         {tab === 'markets' && <MobileMarkets onBack={back} />}
         {tab === 'intel' && <MobileIntel symbol={symbol} onBack={back} />}
+        {tab === 'macro' && <MobileMacro onBack={back} onAskAI={askAI} />}
+        {tab === 'strategy' && <MobileStrategy symbol={symbol} onBack={back} onAskAI={askAI} />}
+        {tab === 'ulis' && <MobileULIS symbol={symbol} onBack={back} onAskAI={askAI} />}
       </main>
 
       <nav className="shrink-0 border-t border-white/5 bg-[#09090b]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
@@ -141,14 +207,14 @@ const MobileApp: React.FC = () => {
             { id: 'ai', label: 'AI', icon: <Sparkles size={17} /> },
             { id: 'chart', label: 'Chart', icon: <CandlestickChart size={17} /> },
             { id: 'market', label: 'Market', icon: <Activity size={17} /> },
-            { id: 'alerts', label: 'Alerts', icon: <Bell size={17} /> },
+            { id: 'cvd', label: 'CVD', icon: <BarChart2 size={17} /> },
             { id: 'more', label: 'More', icon: <User size={17} /> },
           ] as { id: Tab; label: string; icon: React.ReactNode }[]).map(item => (
             <button
               key={item.id}
               onClick={() => setTab(item.id)}
               className={`flex flex-col items-center gap-1 py-2.5 text-[9px] font-bold uppercase tracking-wider transition-colors ${
-                navActive === item.id ? 'text-brand-accent' : 'text-slate-600'
+                navActive === item.id ? 'text-brand-accent' : 'text-slate-500'
               }`}
             >
               {item.icon}

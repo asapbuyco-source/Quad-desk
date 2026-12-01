@@ -26,12 +26,12 @@ const MobileWhales: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         <Card>
           <Label>Tracked accounts</Label>
           <div className="mt-1 font-mono text-xl font-black text-white">{data?.count || 0}</div>
-          <div className="font-mono text-[8px] text-slate-600">public leaderboard</div>
+          <div className="font-mono text-[8px] text-slate-500">public leaderboard</div>
         </Card>
         <Card>
           <Label>Total shown</Label>
           <div className="mt-1 font-mono text-xl font-black text-white">{usd((data?.whales || []).reduce((a, w) => a + w.account_value, 0))}</div>
-          <div className="font-mono text-[8px] text-slate-600">account value</div>
+          <div className="font-mono text-[8px] text-slate-500">account value</div>
         </Card>
       </div>
 
@@ -76,7 +76,7 @@ const MobileWhales: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         })}
         {!data?.whales?.length && <Empty>{loading ? 'Loading whale positions…' : 'No whale data returned.'}</Empty>}
       </div>
-      <p className="mt-3 text-center font-mono text-[8px] text-slate-600">Public Hyperliquid accounts · recorded {data?.as_of || '—'} · not investment advice</p>
+      <p className="mt-3 text-center font-mono text-[8px] text-slate-500">Public Hyperliquid accounts · recorded {data?.as_of || '—'} · not investment advice</p>
     </MobilePage>
   );
 };

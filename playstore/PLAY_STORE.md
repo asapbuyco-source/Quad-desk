@@ -27,7 +27,10 @@ WHAT YOU GET
 - Live cross-venue prices: Binance spot and perp, Coinbase, Bybit, OKX and Hyperliquid.
 - CVD and order flow: Binance, Coinbase and Hyperliquid tape, plus 1m–1d flow windows.
 - Macro trends: Fed funds, CPI, 10Y-2Y curve, dollar index and VIX, with 1m/3m direction.
+- AI Macro Strategy and ULIS: directional bias, cascade risk and a written read from live data.
+- Movable charts with a composite bias strip, funding, positioning and liquidation signals.
 - Funding, open interest and liquidation context.
+- Price alerts from the header bell, with local Android notifications.
 - Every panel prints its source and timestamp. Missing data is reported, not invented.
 
 PLANS
@@ -48,7 +51,7 @@ Terms: https://quantdeskterminal.com/terms
 
 - `playstore/icon-512.png` — 512×512 app icon.
 - `playstore/feature-graphic.png` — 1024×500 feature graphic.
-- `playstore/screenshots/` — 01-ai-assistant, 02-chart, 03-live-market, 04-liquidations, 05-more-desks, 06-plans (1080×1920).
+- `playstore/screenshots/` — 01-ai-assistant, 02-chart, 03-live-market, 04-cvd, 05-more-desks, 06-strategy, 07-ulis, 08-plans (1080×1920).
 - Android launcher icons and splash are generated in `android/app/src/main/res/`.
 
 ## Data safety answers

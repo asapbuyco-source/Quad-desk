@@ -43,17 +43,38 @@ const MobileChat: React.FC<Props> = ({ symbol, plan, seed, onUpgrade }) => {
   const [error, setError] = useState<string | null>(null);
   const [usage, setUsage] = useState(readUsage);
   const listRef = useRef<HTMLDivElement>(null);
+  const taRef = useRef<HTMLTextAreaElement>(null);
 
   const limit = plan.desk ? 200 : plan.ai ? 100 : 5;
   const left = Math.max(0, limit - usage.count);
   const base = symbol.replace('USDT', '');
 
   useEffect(() => {
-    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
+    const el = listRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
   }, [messages, busy]);
 
   useEffect(() => {
-    if (seed) setInput(seed);
+    const el = taRef.current;
+    if (!el) return;
+    el.style.height = '0px';
+    el.style.height = `${Math.min(160, Math.max(48, el.scrollHeight))}px`;
+  }, [input]);
+
+  const keepComposerVisible = () => {
+    window.setTimeout(() => {
+      const el = listRef.current;
+      if (el) el.scrollTop = el.scrollHeight;
+    }, 280);
+  };
+
+  useEffect(() => {
+    if (seed) {
+      setInput(seed);
+      keepComposerVisible();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seed]);
 
   const send = async (text?: string) => {
@@ -135,6 +156,23 @@ const MobileChat: React.FC<Props> = ({ symbol, plan, seed, onUpgrade }) => {
             </div>
           );
         })}
+        {messages.length <= 1 && (
+          <div className="mt-2">
+            <div className="font-mono text-[8px] uppercase tracking-wider text-slate-500">Start with</div>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {suggestions.map(s => (
+                <button
+                  key={s.text}
+                  onClick={() => send(s.text)}
+                  className="flex flex-col items-start gap-1.5 rounded-2xl border border-white/5 bg-white/[0.03] p-3 text-left active:bg-white/[0.06]"
+                >
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-accent/10 text-brand-accent">{s.icon}</span>
+                  <span className="text-[10px] leading-tight text-slate-300">{s.text}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {busy && !messages[messages.length - 1]?.content && (
           <div className="flex items-center gap-2 px-1 text-[11px] text-slate-500">
             <Loader2 size={12} className="animate-spin" /> reading live data…
@@ -146,20 +184,6 @@ const MobileChat: React.FC<Props> = ({ symbol, plan, seed, onUpgrade }) => {
           </div>
         )}
       </div>
-
-      {messages.length <= 1 && (
-        <div className="scrollbar-hide flex gap-2 overflow-x-auto px-4 pb-2">
-          {suggestions.map(s => (
-            <button
-              key={s.text}
-              onClick={() => send(s.text)}
-              className="flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[10px] text-slate-400 active:bg-white/10"
-            >
-              {s.icon} {s.text}
-            </button>
-          ))}
-        </div>
-      )}
 
       {left <= 0 ? (
         <div className="border-t border-white/5 p-3">
@@ -174,22 +198,24 @@ const MobileChat: React.FC<Props> = ({ symbol, plan, seed, onUpgrade }) => {
         <div className="border-t border-white/5 p-3">
           <div className="flex items-end gap-2">
             <textarea
+              ref={taRef}
               value={input}
               onChange={e => setInput(e.target.value)}
+              onFocus={keepComposerVisible}
               onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
               rows={1}
               placeholder="Ask about flow, macro or the chart…"
-              className="max-h-28 min-h-[42px] flex-1 resize-none rounded-xl border border-white/10 bg-black/40 px-3 py-2.5 text-[13px] text-slate-200 outline-none focus:border-brand-accent/50"
+              className="max-h-40 min-h-[48px] flex-1 resize-none rounded-2xl border border-white/10 bg-black/40 px-3.5 py-3 text-[14px] leading-relaxed text-slate-200 outline-none focus:border-brand-accent/50"
             />
             <button
               onClick={() => send()}
               disabled={busy || !input.trim()}
-              className="flex h-[42px] w-[42px] items-center justify-center rounded-xl bg-brand-accent text-white active:bg-brand-accent/80 disabled:opacity-40"
+              className="flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-2xl bg-brand-accent text-white active:bg-brand-accent/80 disabled:opacity-40"
             >
-              {busy ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
+              {busy ? <Loader2 size={17} className="animate-spin" /> : <Send size={17} />}
             </button>
           </div>
-          <div className="mt-1.5 flex items-center justify-between font-mono text-[8px] text-slate-600">
+          <div className="mt-1.5 flex items-center justify-between font-mono text-[8px] text-slate-500">
             <span>Live recorded data · not investment advice</span>
             <span>{plan.tier === 'free' ? 'Free' : plan.tier === 'ai' ? 'AI Pro' : 'Desk Pro'}</span>
           </div>

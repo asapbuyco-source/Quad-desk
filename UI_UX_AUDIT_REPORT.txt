@@ -1,0 +1,429 @@
+================================================================================
+QUANT DESK — INSTITUTIONAL UI/UX & FRONTEND ARCHITECTURE AUDIT
+Desktop + Mobile Comprehensive Teardown
+================================================================================
+
+Evaluated directly against the Quant Desk codebase (App.tsx, index.css,
+tailwind.config.js, index.html, store/index.ts, utils/entitlements.ts, and
+components/*) from the perspective of an active crypto derivatives trader
+opening the terminal during volatile market hours.
+
+
+================================================================================
+PART I: DESKTOP TERMINAL AUDIT (>= 1024px)
+================================================================================
+
+1. FIRST-IMPRESSION & ABOVE-THE-FOLD TEARDOWN
+--------------------------------------------------------------------------------
+The 5-Second Test: Entry Is Triple-Gated
+Quant Desk's stated conversion goal is zero-friction engagement with the free
+live terminal, yet a first-time trader hits four sequential blockers before
+seeing a single live order-book level or trade print:
+  1. Full-Screen Marketing Gate (!ui.hasEntered): App.tsx mounts LandingPage
+     at z-50 (hasEntered: false in store/index.ts:228).
+  2. Artificial Boot Animation: Clicking "OPEN THE TERMINAL" or "Launch
+     Terminal" triggers a simulated progress bar (setInterval every 120ms,
+     incrementing 5-20% per tick with scripted logs like "Exchange feeds
+     connected") in LandingPage.tsx:54-67 & 561-591.
+  3. Hard Auth Wall (!authState.user): Immediately after the fake boot,
+     App.tsx:388-391 blocks the entire viewport with AuthOverlay.tsx. Free
+     visitors cannot inspect the live Desk, Funding & OI, or Liquidations
+     without creating a Firebase account first.
+  4. Blocking Sync Loader (isLoading): Even after signing in, App.tsx:392-399
+     hides the workspace behind a full-screen "SYNCHRONIZING CHRONOS" spinner
+     until the Binance klines REST request resolves.
+
+Visual Hierarchy & Viewport Real Estate
+  - Landing Hero (100dvh): LandingPage.tsx:116-264 leads with generic
+    marketing chrome ("SYSTEM STATUS: OPERATIONAL | V 2.4.0", an 8xl
+    "QUANT DESK" title, and a 120px spinning globe) before a single max-w-3xl
+    "BTCUSDT · FUNDING" preview card. On 768-900px laptop viewports, stacked
+    vertical margins push the live preview and "Scroll to Explore" cue into
+    tight competition at the bottom edge.
+  - Default Desk (DashboardView.tsx:186-261): Eye moves from NavBar (w-56
+    floating sidebar with ml-4 outer gap and 25+ items) -> Header (h-20) ->
+    ContextStrip (76px, 6 equal-width KPI cards) -> OrderFlowMetrics (168px,
+    4 cards) -> Bottom row (OrderBook + TradeTape + SentinelPanel).
+  - Missing Primary Anchor & Chrome Waste:
+    * No Price Chart on the Desk: A derivatives trader opening Quant Desk
+      expects price + structure alongside flow. On the default dashboard tab,
+      there is no candlestick chart (Chart is isolated on the charting tab).
+    * Wasted Viewport Real Estate: Between the 80px Header, 76px ContextStrip,
+      168px OrderFlowMetrics, and lg:p-6 / ml-4 outer padding, ~350px of
+      vertical height and ~12% of horizontal width are spent before Depth
+      Engine (OrderBook) and Trade Tape start.
+    * Dead Header Notification Bell: Header.tsx:190-193 renders a Bell icon
+      with a permanent red dot (bg-trade-ask) and no onClick handler, creating
+      a false alert signal.
+
+
+2. DATA DENSITY, VISUAL HIERARCHY & TERMINAL POLISH
+--------------------------------------------------------------------------------
+Typography & Tabular Data
+  - Configured Fonts Are Never Loaded: tailwind.config.js:20-23 and
+    index.css:7-8 declare 'Inter' and 'JetBrains Mono', but index.html contains
+    zero Google Fonts <link> tags or @font-face declarations (the only font
+    import in the app is inside AdminBotControl.tsx:289, which imports Inter
+    and Fira Code). Most users silently fall back to OS sans-serif/monospace.
+  - Zero tabular-nums Across the Codebase: A repo-wide search found 0
+    instances of tabular-nums. On 100ms WebSocket streams in OrderBook.tsx,
+    TradeTape.tsx, Header.tsx, and OrderFlowPage.tsx, numbers shift
+    horizontally on tick updates if fallback fonts lack strict monospaced
+    width parity.
+  - Inconsistent Numeric Precision & Formatting:
+    * Header.tsx:84 prints `$${metrics.price.toFixed(2)}` (no comma grouping,
+      e.g. $94520.10), whereas OrderFlowPage.tsx:240 prints t.price.toFixed(1)
+      and OrderBook.tsx:67 prints level.price.toFixed(2).
+    * DerivativesView.tsx:67 defines usd() without a "$" prefix, while
+      DashboardView.tsx:14, LiquidationPage.tsx:33, and WhalesPage.tsx:30
+      define usd() with "$" and $B/$M/$K compaction.
+  - Low-Contrast Micro-Text: Crucial provenance and axis labels use
+    text-[8px] / text-[9px] in text-slate-600 (#52525b) and text-slate-700
+    (#3f3f46) over #09090b-#0b0b0e (OrderFlowMetrics.tsx:106-116,
+    DashboardView.tsx:92-116, WhalesPage.tsx:113-154). #52525b on #0b0b0e is
+    ~2.5:1 contrast -- illegible during fast market scans.
+
+Color Semantics & Contrast
+  - Critical Semantic Inversion on Funding Rate (Same Page!):
+    * LandingPage.tsx:213, DashboardView.tsx:89, MarketRecord.tsx:56, and
+      DerivativesView.tsx:262 (Market funding heatmap via signedColor) encode
+      positive funding = red (rose-400) and negative funding = green
+      (emerald-400) (contrarian crowding semantics).
+    * However, inside the very same DerivativesView.tsx, lines 174 (Binance
+      funding card), 206 (Cross-venue table), 227-228 (Most positive / Most
+      negative columns), and 347-378 (Funding history stats & bars) encode
+      positive funding = green (emerald-400) and negative = red (rose-400).
+      Directly above a heatmap labeled "red = positive · green = negative",
+      the list says "Most positive funding" in emerald green.
+  - Broken Free vs. Pro Visual Distinction:
+    * Four FREE tabs (DerivativesView.tsx:141, PositioningPage.tsx:112,
+      ScreenerPage.tsx:74, and LiquidationPage.tsx:77) render
+      <PageHeader ... badge="PRO" />, even though all four are in FREE_TABS
+      (utils/entitlements.ts:44-60) and show no lock in NavBar.tsx:137.
+    * Conversely, LandingPage.tsx:408-413 tags Positioning, RSI Screener, and
+      Liquidations as PRO, while lines 453-458 claim "Order book depth &
+      liquidity" are Free forever (both depth and liquidity are in PRO_TABS at
+      entitlements.ts:71-72), and AuthOverlay.tsx:158 promises "Free forever
+      for live prices, funding and order flow" (order-flow is a Pro tab).
+  - Surface Elevation & Card Fragmentation: index.css:23-32 (.fintech-card,
+    rounded-[16px]) and line 87 (.premium-card, rounded-[14px]) apply
+    backdrop-filter: blur(14px-16px) and rgba(255,255,255,0.08) borders over
+    a radial gradient body. Meanwhile, DepthPage, LiquidityPage, BiasMatrixView,
+    and RegimePage bypass both classes with bg-zinc-900/40 rounded-2xl /
+    rounded-3xl.
+
+Grid, Layout & Spacing
+  - Row-Height Clipping & Card Imbalance in OrderFlowMetrics:
+    DashboardView.tsx:199 fixes the middle strip to
+    lg:grid-rows-[76px_168px_minmax(0,1fr)]. Inside OrderFlowMetrics.tsx:55-257,
+    CvdCard stacks 5-6 vertical rows (including the conditional Hidden Buy
+    badge and "BTC · since" footer), which crowds/clips at 168px, while
+    CofiCard (Cum. OFI) only has 3 blocks and omits the provenance footer.
+  - Duplicated Row on PositioningPage: PositioningPage.tsx:134-200 renders 4
+    StatTiles directly above 4 RatioCards -- showing the exact same 3 ratios
+    and sparklines twice. Line 164 also feeds s.taker?.series into the
+    Divergence StatTile sparkline.
+  - Overloaded Chart Canvas: PriceChart.tsx:424-526 paints up to 5 floating
+    ECharts graphic boxes (Price, Bot bias, OI FLOW, Risk badge, GATES)
+    directly over the candlestick plot, competing with DrawingToolbar, the
+    top-right hover OHLCV card (L717-747), and the draggable AI VERDICT popup.
+
+
+3. TRADER UX FRICTION & COMPONENT CRITIQUE
+--------------------------------------------------------------------------------
+Board & Panel Navigation
+  - Sidebar Overload: NavBar.tsx:22-80 defines 28 items across 6 groups (25
+    visible to non-admins). There is no Cmd+K / quick-switcher, no workspace
+    presets, and no way to pin PriceChart beside OrderBook + OrderFlow. The
+    Bot group exposes Tactical, Sentinel, and ULIS to retail users even though
+    Bot Control is admin-hidden.
+  - Symbol Selector Desync:
+    * Header.tsx:10-14 only offers 3 pairs (BTCUSDT, ETHUSDT, SOLUSDT), whereas
+      DerivativesView.tsx:65, PositioningPage.tsx:16, and SettingsView.tsx:10
+      offer 7.
+    * DerivativesView (L79) and PositioningPage (L77) snapshot storeSymbol
+      into local useState on mount only -- switching the symbol in Header does
+      not update those boards.
+    * OrderFlowPage.tsx:110-140 hardcodes "BTC Quant Execution" and "BTC"
+      units even if the user switched Header to ETHUSDT or SOLUSDT.
+  - Hardcoded & Unlabeled Book Controls:
+    * OrderBook.tsx:186 displays hardcoded "Spread: Equilibrium" instead of
+      the live bid-ask spread in $ and bps.
+    * OrderBook.tsx uses 4 bar colors in the center Power column (emerald,
+      rose, amber, blue at L29-31) with no legend, and omits venue/market
+      provenance (BINANCE SPOT · depth20@100ms).
+    * TradeTape.tsx streams both SPOT and PERP trades from store without
+      printing the SPOT/PERP tag per row (unlike OrderFlowPage.tsx:249).
+
+Trust & Provenance Cues
+  - Bottom-of-Page vs. Header Provenance: API-backed views print provenance in
+    a 10px text-slate-600 footer ("recorded {as_of} · source ...") with raw
+    ISO timestamps rather than a scannable header pill with relative age
+    ("14s ago") and staleness state (>60s amber warning).
+  - Missing Provenance on Core Desk & Quant Panels: OrderBook, TradeTape,
+    RegimeCard, CofiCard, DepthPage, RegimePage, and AITacticalPage omit their
+    venue/feed provenance in panel headers.
+
+Pro Conversion Friction
+  - Blanket Paywall Card Instead of Value Preview: App.tsx:413-469 replaces
+    the entire workspace on locked Pro tabs with a max-w-md centered padlock
+    card and 3 generic bullets from PRO_TAB_INFO. There is no blurred live
+    preview, no snapshot metrics, and macro-strategy is missing from
+    PRO_TAB_INFO (entitlements.ts:111-162), falling back to GENERIC_PRO_INFO.
+  - Floating Trial Banner Collision: TrialBanner.tsx:21 floats at
+    fixed right-4 top-20 z-[60], overlapping top-right Refresh and timeframe/
+    symbol controls on subpages.
+  - Dead Checkout Fallback: If VITE_CHECKOUT_URL is unset, PricingPage.tsx
+    disables the primary "Upgrade to Pro" CTA ("Checkout coming soon"),
+    dead-ending conversion intent.
+
+Responsiveness & Interactive States
+  - Unused <Skeleton /> Component: Premium.tsx:97-99 exports <Skeleton />,
+    but data-heavy boards render "---" placeholders or "Loading..." rows
+    instead of structural skeletons.
+  - Native title Tooltips: Dense heatmaps and formulas rely on browser
+    title="" attributes -- slow on desktop and inaccessible on mobile.
+
+
+4. PRIORITIZED ACTION PLAN (DESKTOP)
+--------------------------------------------------------------------------------
+[1 - Quick Win | Impact: High | Effort: Low (<30m)]
+  Load Inter + JetBrains Mono in index.html and add tabular-nums to all
+  numeric cells/prices.
+
+[2 - Quick Win | Impact: High | Effort: Low (<30m)]
+  Fix PRO/FREE badge & copy mismatches across DerivativesView, PositioningPage,
+  ScreenerPage, LiquidationPage, LandingPage, and AuthOverlay.
+
+[3 - Quick Win | Impact: High | Effort: Low (<45m)]
+  Unify Funding Rate color semantics in DerivativesView.tsx (match contrarian
+  rose = positive / emerald = negative, or add explicit Longs Pay / Shorts Pay
+  pills) & fix PositioningPage:164 Divergence sparkline bug.
+
+[4 | Impact: High | Effort: Med]
+  Remove pre-terminal Auth & Fake Boot gates for Free boards: boot directly
+  into live DashboardView (hasEntered: true), move AuthOverlay to an optional/
+  triggered modal for saving Watchlist/Alerts/Pro.
+
+[5 | Impact: High | Effort: Med]
+  Upgrade Locked Pro Gate (App.tsx:413-469) to a "Live Teaser + Blur Overlay"
+  showing blurred component structure + 2-3 live headline metrics above the
+  15-min trial CTA.
+
+[6 | Impact: High | Effort: Med]
+  Re-architect Top Header + Global Symbol Sync: add 24h High/Low/Vol, Live
+  Funding + Countdown, OI, and a searchable 7+ symbol selector in Header.tsx;
+  wire Bell button to PriceAlerts; sync DerivativesView/PositioningPage/
+  OrderFlowPage to config.activeSymbol.
+
+[7 | Impact: Med | Effort: Med]
+  Standardize Panel Header Chrome & Provenance Pill (<PanelHeader />) with
+  relative freshness ("12s ago") and live spread in OrderBook ("$X.XX · X.X bps").
+
+[8 | Impact: Med | Effort: Med]
+  Tighten Terminal Surface System: reduce card radius from 14-16px to 6-8px,
+  replace backdrop-blur on high-frequency tables with crisp solid elevation,
+  and tighten outer padding to 4px-8px bento grid.
+
+[9 | Impact: High | Effort: High]
+  Fix PriceChart.tsx HUD clutter & embed mini chart on DashboardView: move the
+  5 ECharts graphic boxes into a slim top status strip above the canvas.
+
+[10 | Impact: Med | Effort: Low-Med]
+  Add Cmd+K Command Palette and move TrialBanner inline into Header.
+
+
+5. CONCRETE REDESIGN DIRECTION (DESKTOP)
+--------------------------------------------------------------------------------
+Target: Pro Desk Conversion Teaser + Unified Panel Header Chrome
+  - Locked Pro Board Teaser:
+    1. Full-bleed blurred desk preview (opacity-45 blur-[5px] pointer-events-none)
+       of the target desk (e.g. Hyperliquid wallet rows or rolling flow matrix).
+    2. 2-3 unblurred live teaser pills surfacing real aggregate telemetry
+       (e.g. "Live 15s Delta: +14.2 BTC Spot vs -8.6 BTC Perp").
+    3. Floating card (max-w-lg border-brand-accent/35 bg-[#0c0e14]/95
+       rounded-lg p-6) with contextual headline and two CTAs:
+       * Primary: "Unlock Full Pro Desk -- $39/mo"
+       * Secondary: "Start 15-Min Live Desk Pass (Free, No Card)" -- keeps the
+         user on the exact Pro board they unlocked instead of redirecting.
+  - Unified <PanelHeader />:
+    * Height: h-9 (36px), px-3 py-1.5 border-b border-white/[0.06].
+    * Left: 14px icon + Title (text-xs font-semibold) + Tier Tag ONLY on Pro.
+    * Right: Provenance & Freshness Pill (e.g. "BN-SPOT · L20 · 100ms" or
+      "BN-FAPI · 14s ago", turning amber >60s) + live spread in OrderBook
+      ("Spread $1.20 · 0.1 bps") + [ALL | SPOT | PERP | WHALES] filter in
+      TradeTape.
+
+
+================================================================================
+PART II: MOBILE TERMINAL AUDIT (< 768px / 375x812 - 390x844)
+================================================================================
+
+1. FIRST-IMPRESSION & ABOVE-THE-FOLD TEARDOWN (MOBILE)
+--------------------------------------------------------------------------------
+Entry & Onboarding Friction on Small Screens
+  - Same 4-gate blocker, worse viewport crunch: On LandingPage.tsx,
+    pt-32 pb-20 + status pill + title + subtitle + CTA pushes the live
+    BTCUSDT · FUNDING preview near the bottom edge on 375x812, and
+    "Scroll to Explore" (absolute bottom-10) risks colliding with the card on
+    667px-tall phones.
+  - On AuthOverlay.tsx, fixed inset-0 with items-center hides the brand panel
+    (hidden md:flex), leaving a form where the soft keyboard can push the
+    submit / Google buttons off-screen.
+
+Default Mobile Desk (DashboardView.tsx) Above-the-Fold Breakdown (390x844)
+  1. Header (Header.tsx:28): h-16 (64px).
+  2. ContextStrip (DashboardView.tsx:84): grid-cols-2 x 3 rows = ~220px.
+  3. OrderFlowMetrics (OrderFlowMetrics.tsx:251): grid-cols-2
+     auto-rows-[minmax(145px,auto)] x 2 rows = ~305px.
+  - Result: ~590px (70%+ of the 844px viewport) is consumed by KPI tiles before
+    the "Order Book | Trade Tape" toggle even appears. OrderBook starts near
+    the bottom fold, and SentinelPanel (h-[460px]) is buried below the fold.
+
+Three-Way Fixed-Overlay Collision at the Bottom Edge
+  - NavBar.tsx:165: Mobile dock at
+    fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] left-4 right-4 z-50.
+  - BackendWakeGate.tsx:21: fixed bottom-4 right-4 z-[70] w-[260px] --
+    physically covers the right half (Funding & OI, Intel, More) of the mobile
+    nav dock during Render cold starts.
+  - ConsentBanner.tsx:35: fixed bottom-4 left-4 right-4 z-[80] -- blocks the
+    entire mobile nav dock on first visit until dismissed.
+  - TrialBanner.tsx:21: fixed right-4 top-20 z-[60] -- sits directly over
+    subpage PageHeader action buttons (Refresh, timeframe pills, symbol select).
+
+
+2. DATA DENSITY, VISUAL HIERARCHY & TERMINAL POLISH (MOBILE)
+--------------------------------------------------------------------------------
+Typography & Truncation
+  - Price Truncation in Mobile Header: Header.tsx:83-85 applies
+    max-w-[110px] truncate text-base to `$${metrics.price.toFixed(2)}` without
+    tabular-nums or commas. At 6-figure BTC prices ($100000.00), the price
+    clips mid-decimal, and below 360px the 24h % badge disappears
+    (hidden min-[360px]:flex at line 87).
+  - OrderBook Column Collision on 360px-390px: OrderBook.tsx:61-113 packs
+    w-24 (96px) price + WALL badge, an absolute left-1/2 w-12 (48px) Power
+    bar, and a min-w-[100px] right column (Flux + Size). When WALL renders
+    inside w-24, it collides with the centered Power bar on 375px screens.
+  - Sub-400px Label Disappearance: hidden xs:inline sm:inline (xs = 400px)
+    hides "Flux" in OrderBook.tsx:160 and "REGIME: " in SentinelPanel.tsx:223
+    on 375px iPhones.
+
+Color Semantics & Surface Polish
+  - Free vs. Pro Confusion Amplified on Mobile: In NavBar's More sheet
+    (NavBar.tsx:232), Funding & OI, Positioning, RSI Screener, and Liquidations
+    have no lock icon, yet opening them displays badge="PRO" in PageHeader.
+    Conversely, Upgrade is hidden in the mobile Header (hidden sm:flex at
+    Header.tsx:184), so free mobile users see zero upgrade CTA on main views.
+  - Floating Dock Bleed-Through: Mobile NavBar (L165-166) floats 20px
+    (1.25rem) above the bottom edge, leaving a 20px gap where scrolling tables
+    and cards peek through underneath the dock.
+
+Grid, Layout & Chart-to-Chrome Ratio
+  - Mobile PriceChart.tsx HUD Collision: On a 375px phone, PriceChart.tsx:424-526
+    renders left ECharts graphic boxes (W=118 at left: 8) and right graphic
+    boxes (RW=110 at right: 8) -- consuming 244px of the 375px width -- while
+    DrawingToolbar.tsx:54 (absolute left-3 top-16 z-30) floats directly on
+    top of the left Bot bias box (left: 8, top: 64). When VolumeProfile opens
+    on mobile (ChartingView.tsx:243), its 200px (max-w-[60vw]) drawer covers
+    up to 60% of the chart.
+  - Bot Reasoning Bar Crowding: PriceChart.tsx:886-920 packs Regime pill +
+    Signal badge + ULIS badge + analysis text + PnL into one flex row,
+    squeezing analysis text to a few characters on 375px screens.
+
+
+3. TRADER UX FRICTION & COMPONENT CRITIQUE (MOBILE)
+--------------------------------------------------------------------------------
+Board & Panel Navigation
+  - 4-Tab Dock Misses Core Perp Workflows: NavBar.tsx:97 hardcodes
+    ['dashboard', 'charting', 'funding', 'intel'] for non-admins. Active
+    derivatives traders must open the More sheet and scroll a 25-item
+    grid-cols-2 list (L216-236) with no search or pinned favorites to reach
+    Liquidations, RSI Screener, Positioning, Whales, or Order Flow.
+  - No Upgrade Path in Mobile Chrome: With Upgrade hidden on <640px and
+    omitted from the bottom dock, mobile free users have no persistent
+    conversion trigger.
+
+Responsiveness, Touch Targets & Interactive States
+  - Sub-Minimum Touch Targets in DrawingToolbar: DrawingToolbar.tsx:67-94
+    uses p-1.5 (~26x26px) for tool buttons and w-3.5 h-3.5 (14x14px) for
+    color swatches -- far below the 44x44px mobile touch target standard.
+  - Nested Vertical Scroll Traps on DashboardView: DashboardView.tsx:241-248
+    sets h-[420px] on OrderBook and TradeTape inside an overflow-y-auto parent
+    (L197), trapping thumb scrolling inside the inner panels.
+  - Horizontal Tables Without Sticky Symbol Column: DerivativesView,
+    ScreenerPage, LiquidationPage, and MarketsPage tables scroll horizontally
+    on mobile, but the first Symbol column is not sticky left-0, so traders
+    lose row context when inspecting 4h RSI or OI Delta 24h.
+  - Hidden Horizontal Toolbar Overflow: PriceChart.tsx:625 & ChartingView.tsx:187
+    pack timeframes + AI + LVL + SIG + PeriodSelector into overflow-x-auto
+    scrollbar-hide with no edge fade or chevron, hiding PeriodSelector off-screen.
+  - Touch-Inaccessible title Tooltips: Native title="..." attributes in
+    OrderFlowMetrics, DerivativesView, LiquidationPage, and ScreenerPage cannot
+    be triggered on touchscreens.
+
+
+4. PRIORITIZED ACTION PLAN (MOBILE)
+--------------------------------------------------------------------------------
+[1 - Quick Win | Impact: High | Effort: Low (<20m)]
+  Fix bottom-edge overlay collisions: move BackendWakeGate & ConsentBanner to
+  bottom-24 lg:bottom-4 (above the mobile dock) and dock TrialBanner inline in
+  Header or top-[68px] compact strip.
+
+[2 - Quick Win | Impact: High | Effort: Low (<20m)]
+  Fix mobile Header price clipping & missing Upgrade pill: remove
+  max-w-[110px] on Header.tsx:83, format with toLocaleString + tabular-nums,
+  and show a compact Pro pill (px-2 py-1 text-[10px]) on <640px.
+
+[3 - Quick Win | Impact: High | Effort: Low (<30m)]
+  Add sticky left-0 bg-[#0d0d11] to the first Symbol column in ScreenerPage,
+  DerivativesView, LiquidationPage, and MarketsPage tables.
+
+[4 | Impact: High | Effort: Med]
+  Re-order & collapse DashboardView above-the-fold on mobile: show a 1-row
+  3-chip summary strip (Funding, Liq 24h, Desk Bias) + immediate
+  Order Book | Trade Tape | Sentinel segmented tabs above the fold, with
+  OrderFlowMetrics expandable on demand.
+
+[5 | Impact: High | Effort: Med]
+  Fix PriceChart mobile HUD overlap: collapse ECharts graphic boxes (L424-526)
+  on <768px into a single 32px slim strip above the canvas, and collapse
+  DrawingToolbar behind a single floating Draw toggle button with 44x44px
+  tap targets.
+
+[6 | Impact: Med | Effort: Low-Med]
+  Replace floating NavBar pill with a full-width edge-docked bottom bar
+  (bottom-0 left-0 right-0 pb-[env(safe-area-inset-bottom)] bg-[#09090b]/95
+  border-t border-white/10) and add a quick-filter input at the top of the
+  More sheet.
+
+[7 | Impact: Med | Effort: Med]
+  Eliminate OrderBook / TradeTape nested scroll traps on mobile and hide the
+  Power bar on <400px so Price + WALL never collides.
+
+[8 | Impact: Med | Effort: Med]
+  Replace title="..." tooltips with tap-to-toggle info popovers (?) on dense
+  formula/heatmap headers.
+
+
+5. CONCRETE REDESIGN DIRECTION (MOBILE)
+--------------------------------------------------------------------------------
+Target: Mobile DashboardView + Header + Docked NavBar (390x844)
+  1. Mobile Header (h-14 / 56px on < lg, px-3):
+     - Left: Compact asset pill (BTC/USDT v, 13px font-bold) + full
+       comma-formatted price ($94,520.10, 14px font-mono tabular-nums, no
+       max-w-[110px] truncation) + % change badge visible down to 320px.
+     - Right: Live dot-pill + compact Pro pill (visible on all mobile widths)
+       + Avatar/Settings (36x36px hit area).
+  2. Above-the-Fold Mobile Desk (DashboardView.tsx < lg):
+     - Row 1 -- Compact 3-Metric Tape (h-12, grid-cols-3 gap-1.5): Funding,
+       24h Liqs, Desk Bias + "Details v" chip to expand ContextStrip and
+       OrderFlowMetrics on demand (reclaiming ~450px of vertical height).
+     - Row 2 -- 3-Way Segmented Control (h-9, grid-cols-3):
+       [ Order Book | Trade Tape | Sentinel ].
+     - Row 3 -- Active Panel (flex-1 min-h-0): In OrderBook on <400px, omit
+       centered Power bar (hidden xs:flex) and print live Spread ($1.20 · 0.1 bps).
+  3. Edge-Docked Bottom NavBar (h-[56px] + env(safe-area-inset-bottom)):
+     - Flush bottom-0 left-0 right-0 rounded-none border-t border-white/10.
+     - Pin [ Desk | Chart | Funding | Liqs | More ] + search bar in More sheet.
+     - Offset BackendWakeGate and ConsentBanner to bottom-20 lg:bottom-4.
+
