@@ -35,12 +35,12 @@ Play Console → **All apps** → **Create app**.
 | Default language | `English (United States)` |
 | App or game | **App** |
 | Free or paid | **Free** |
-| Package name | `com.quantdesk.ai` |
 | Developer program policies | Accept |
 | US export laws | Accept |
-| Play App Signing | **Yes, opt in** |
 
-The package name must match the AAB. It cannot be changed later.
+The package name is set by the first AAB upload: **`com.quantdesk.ai`**. It cannot be changed later.
+
+Play App Signing is enabled when you upload the first release. Opt in and keep the upload key safe.
 
 After creation:
 
