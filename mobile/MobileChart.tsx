@@ -32,6 +32,7 @@ const MobileChart: React.FC<{ symbol: string; onAskAI: (prompt: string) => void 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [updated, setUpdated] = useState<number | null>(null);
+  const [hover, setHover] = useState<number | null>(null);
 
   const load = async (force = false) => {
     try {
@@ -59,6 +60,7 @@ const MobileChart: React.FC<{ symbol: string; onAskAI: (prompt: string) => void 
 
   useEffect(() => {
     setLoading(true);
+    setHover(null);
     load();
     const id = setInterval(() => load(), 20000);
     return () => clearInterval(id);
@@ -78,8 +80,13 @@ const MobileChart: React.FC<{ symbol: string; onAskAI: (prompt: string) => void 
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
         <TrendingUp size={22} className="text-brand-accent" />
-        <div className="text-[13px] font-bold text-white">Loading {base} chart…</div>
+        <div className="text-[13px] font-bold text-white">{error ? 'Chart unavailable' : `Loading ${base} chart…`}</div>
         <div className="font-mono text-[10px] text-slate-500">{error || 'reading candles'}</div>
+        {error && (
+          <button onClick={() => { setLoading(true); load(true); }} className="rounded-lg border border-white/10 px-3 py-1.5 text-[10px] text-slate-300 active:bg-white/10">
+            Retry
+          </button>
+        )}
       </div>
     );
   }
@@ -103,6 +110,20 @@ const MobileChart: React.FC<{ symbol: string; onAskAI: (prompt: string) => void 
     .map((v, i) => v == null ? null : `${x(i)},${y(v)}`)
     .filter(Boolean)
     .join(' ');
+
+  const selected = hover != null ? candles[hover] : null;
+  const timeLabel = (t: number) => new Date(t).toLocaleString([], (
+    tf === '1d' || tf === '4h'
+      ? { month: 'short', day: 'numeric' }
+      : { hour: '2-digit', minute: '2-digit' }
+  ));
+
+  const onPointer = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const px = ((e.clientX - rect.left) / rect.width) * W;
+    const idx = Math.round((px - PAD_L - slot / 2) / slot);
+    if (idx >= 0 && idx < candles.length) setHover(idx);
+  };
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -138,7 +159,12 @@ const MobileChart: React.FC<{ symbol: string; onAskAI: (prompt: string) => void 
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 p-1">
+      <div
+        className="relative min-h-0 flex-1 p-1"
+        style={{ touchAction: 'none' }}
+        onPointerDown={onPointer}
+        onPointerMove={onPointer}
+      >
         <svg viewBox={`0 0 ${W} ${H}`} className="h-full w-full" preserveAspectRatio="none">
           {[0, 0.25, 0.5, 0.75, 1].map(g => {
             const yy = priceTop + g * PRICE_H;
@@ -178,7 +204,38 @@ const MobileChart: React.FC<{ symbol: string; onAskAI: (prompt: string) => void 
 
           <text x={PAD_L} y={volTop - 6} fill="#52525b" fontSize="9" fontFamily="JetBrains Mono, monospace">VOLUME</text>
           <line x1={PAD_L} y1={volTop + VOL_H} x2={W - PAD_R} y2={volTop + VOL_H} stroke="rgba(255,255,255,0.12)" />
+
+          {[0, Math.floor((candles.length - 1) / 2), candles.length - 1].map((idx, pos) => (
+            <text
+              key={`t-${idx}`}
+              x={pos === 0 ? PAD_L : pos === 1 ? x(idx) : W - PAD_R}
+              y={H - 4}
+              textAnchor={pos === 0 ? 'start' : pos === 1 ? 'middle' : 'end'}
+              fill="#71717a"
+              fontSize="9"
+              fontFamily="JetBrains Mono, monospace"
+            >
+              {timeLabel(candles[idx].t)}
+            </text>
+          ))}
+
+          {hover != null && selected && (
+            <g>
+              <line x1={x(hover)} y1={priceTop} x2={x(hover)} y2={volTop + VOL_H} stroke="#94a3b8" strokeWidth="0.7" strokeDasharray="3 3" opacity="0.55" />
+              <line x1={PAD_L} y1={y(selected.close)} x2={W - PAD_R} y2={y(selected.close)} stroke="#94a3b8" strokeWidth="0.7" strokeDasharray="3 3" opacity="0.55" />
+              <circle cx={x(hover)} cy={y(selected.close)} r="3.2" fill={selected.close >= selected.open ? '#10b981' : '#f43f5e'} stroke="#fff" strokeWidth="0.8" />
+            </g>
+          )}
         </svg>
+
+        {selected && (
+          <div className="pointer-events-none absolute left-2 top-2 z-10 rounded-lg border border-white/10 bg-[#09090b]/90 px-2 py-1.5 font-mono text-[8px] leading-relaxed text-slate-400 shadow-xl backdrop-blur">
+            <div className="text-slate-300">{new Date(selected.t).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
+            <div>O {fmt(selected.open)} · H {fmt(selected.high)}</div>
+            <div>L {fmt(selected.low)} · C <span className={selected.close >= selected.open ? 'text-emerald-400' : 'text-rose-400'}>{fmt(selected.close)}</span></div>
+            <div>V {fmt(selected.volume)}</div>
+          </div>
+        )}
       </div>
 
       <div className="border-t border-white/5 p-3">
@@ -191,7 +248,7 @@ const MobileChart: React.FC<{ symbol: string; onAskAI: (prompt: string) => void 
           </button>
         </div>
         <p className="mt-1.5 text-center font-mono text-[8px] text-slate-600">
-          Binance candles · EMA20/50 · volume · not investment advice
+          Binance spot candles · EMA20/50 · volume · tap or drag for OHLC · not investment advice
         </p>
       </div>
     </div>

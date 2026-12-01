@@ -1,0 +1,94 @@
+import React from 'react';
+import {
+  Bell, CandlestickChart, CreditCard, ExternalLink, Flame, Gauge, Globe2,
+  Radio, RotateCcw, Sparkles, Thermometer, Users, Wallet,
+} from 'lucide-react';
+import type { PlanState } from './billing';
+
+type Target = 'chart' | 'alerts' | 'liquidations' | 'funding' | 'positioning' | 'screener' | 'whales' | 'markets' | 'intel' | 'plans';
+
+const LINKS = [
+  { label: 'Full web terminal', href: 'https://quantdeskterminal.com' },
+  { label: 'Privacy policy', href: 'https://quantdeskterminal.com/privacy' },
+  { label: 'Terms of service', href: 'https://quantdeskterminal.com/terms' },
+  { label: 'Refund policy', href: 'https://quantdeskterminal.com/refund' },
+  { label: 'Data status', href: 'https://quantdeskterminal.com/status' },
+];
+
+const MobileMore: React.FC<{
+  plan: PlanState;
+  onOpen: (target: Target) => void;
+  onRestore: () => void;
+}> = ({ plan, onOpen, onRestore }) => {
+  const label = plan.tier === 'desk' ? 'Desk Pro' : plan.tier === 'ai' ? 'AI Pro' : 'Free';
+
+  const tools = [
+    { id: 'chart', label: 'Chart', desc: 'Candles, EMA20/50, volume', icon: <CandlestickChart size={16} /> },
+    { id: 'alerts', label: 'Alerts', desc: 'Price notifications', icon: <Bell size={16} /> },
+    { id: 'liquidations', label: 'Liquidations', desc: 'Clusters and model levels', icon: <Flame size={16} /> },
+    { id: 'funding', label: 'Funding & OI', desc: 'Cross-venue funding, OI', icon: <Gauge size={16} /> },
+    { id: 'positioning', label: 'Positioning', desc: 'Retail vs top traders', icon: <Users size={16} /> },
+    { id: 'screener', label: 'RSI Screener', desc: '15m / 1h / 4h heat', icon: <Thermometer size={16} /> },
+    { id: 'whales', label: 'Whales', desc: 'Hyperliquid accounts', icon: <Wallet size={16} /> },
+    { id: 'markets', label: 'Markets', desc: 'Correlation and altseason', icon: <Globe2 size={16} /> },
+    { id: 'intel', label: 'Market Intel', desc: 'Headlines and sentiment', icon: <Radio size={16} /> },
+  ] as const;
+
+  return (
+    <div className="h-full overflow-y-auto px-4 pb-6">
+      <div className="py-3">
+        <h1 className="text-[15px] font-bold text-white">More</h1>
+        <p className="font-mono text-[9px] text-slate-600">Research, alerts and account</p>
+      </div>
+
+      <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-brand-accent/[0.1] to-purple-500/[0.05] p-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              {plan.tier === 'desk' ? <Sparkles size={12} className="text-purple-300" /> : <CreditCard size={12} className="text-brand-accent" />} Current plan
+            </div>
+            <div className="mt-1 font-mono text-2xl font-black text-white">{label}</div>
+            <div className="text-[10px] text-slate-500">
+              {plan.tier === 'free' ? '5 AI questions/day' : plan.tier === 'ai' ? '100 AI questions/day' : '200 AI questions/day + web desk'}
+            </div>
+          </div>
+          <button onClick={() => onOpen('plans')} className="rounded-xl bg-brand-accent px-3 py-2 text-[10px] font-bold text-white active:bg-brand-accent/80">
+            {plan.tier === 'free' ? 'Upgrade' : 'Plans'}
+          </button>
+        </div>
+        <button onClick={onRestore} className="mt-3 flex items-center gap-1.5 rounded-lg border border-white/10 px-2.5 py-1.5 text-[9px] text-slate-400 active:bg-white/10">
+          <RotateCcw size={10} /> Restore purchases
+        </button>
+      </div>
+
+      <h2 className="mt-4 text-[11px] font-bold uppercase tracking-wider text-slate-400">Desks</h2>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        {tools.map(t => (
+          <button key={t.id} onClick={() => onOpen(t.id)} className="flex flex-col items-start rounded-2xl border border-white/5 bg-white/[0.03] p-3 text-left active:bg-white/[0.06]">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-accent/10 text-brand-accent">{t.icon}</span>
+            <span className="mt-2 text-[11px] font-bold text-white">{t.label}</span>
+            <span className="mt-0.5 text-[9px] leading-tight text-slate-500">{t.desc}</span>
+          </button>
+        ))}
+      </div>
+
+      <h2 className="mt-5 text-[11px] font-bold uppercase tracking-wider text-slate-400">Account & legal</h2>
+      <div className="mt-2 overflow-hidden rounded-2xl border border-white/5">
+        {LINKS.map(l => (
+          <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer"
+            className="flex items-center justify-between border-b border-white/[0.04] px-4 py-3 text-[11px] text-slate-300 last:border-0 active:bg-white/5">
+            {l.label}
+            <ExternalLink size={11} className="text-slate-600" />
+          </a>
+        ))}
+      </div>
+
+      <p className="mt-4 text-center font-mono text-[8px] leading-relaxed text-slate-600">
+        Data only. No trading, custody or investment advice. Crypto derivatives are high risk.
+      </p>
+      <div className="mt-3 text-center font-mono text-[8px] text-slate-700">Version 1.0.0 · com.quantdesk.ai</div>
+    </div>
+  );
+};
+
+export default MobileMore;

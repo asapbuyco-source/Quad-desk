@@ -65,7 +65,11 @@ const MobileMarket: React.FC<{ symbol: string }> = ({ symbol }) => {
   }, [symbol]);
 
   const spot = live?.venues?.binance_spot;
-  const perp = live?.venues?.binance_perp;
+  const perp = live?.venues?.binance_perp?.price
+    ? live.venues.binance_perp
+    : live?.venues?.hyperliquid?.price
+      ? live.venues.hyperliquid
+      : live?.venues?.bybit;
   const change = flow?.spot?.intervals?.['1h']?.price_change_pct;
   const flow5 = {
     spot: flow?.spot?.intervals?.['5m']?.net ?? 0,

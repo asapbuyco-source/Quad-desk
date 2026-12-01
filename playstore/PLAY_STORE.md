@@ -48,7 +48,7 @@ Terms: https://quantdeskterminal.com/terms
 
 - `playstore/icon-512.png` — 512×512 app icon.
 - `playstore/feature-graphic.png` — 1024×500 feature graphic.
-- `playstore/screenshots/` — 01-ai-assistant.png, 02-chart.png, 03-live-market.png, 04-plans.png (1080×1920).
+- `playstore/screenshots/` — 01-ai-assistant, 02-chart, 03-live-market, 04-liquidations, 05-more-desks, 06-plans (1080×1920).
 - Android launcher icons and splash are generated in `android/app/src/main/res/`.
 
 ## Data safety answers
