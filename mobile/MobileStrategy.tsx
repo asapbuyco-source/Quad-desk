@@ -137,13 +137,13 @@ const MobileStrategy: React.FC<{ symbol: string; onBack: () => void; onAskAI?: (
             <MobileAICard
               symbol={symbol}
               title="AI strategy read"
-              prompt={`You are the Quant Desk macro strategy engine. Use the live DATA and PAGE_SIGNALS to answer: is the next move more likely up or down over the next 1–3 sessions? Give a confidence 0–100, the three strongest reasons, the key invalidation levels, and one risk. Keep it under 170 words. No price targets, no advice.`}
+              prompt={`You are the Quant Desk macro strategy engine. Use the live DATA and PAGE_SIGNALS to answer: is the next move more likely up or down over the next 1–3 sessions? Start with a clear call: LONG, SHORT or WAIT. Give a confidence 0–100, the three strongest reasons, entry and invalidation levels, and one risk. Call it a data-based lean, not personalized advice. Keep it under 170 words. Do not dodge the question.`}
               extra={JSON.stringify({ composite_up: b.up, signals: b.items, macro: series })}
             />
           </div>
           {onAskAI && (
             <button
-              onClick={() => onAskAI(`Explain the current ${symbol.replace('USDT', '')} strategy read in plain English. Use the live flow, funding, positioning, liquidations and macro data.`)}
+              onClick={() => onAskAI(`Give me a clear long, short or wait call on ${symbol.replace('USDT', '')} based on the live strategy read. Use flow, funding, positioning, liquidations and macro. Give confidence, entry, invalidation and risk. Do not dodge the question.`)}
               className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 py-2 text-[10px] text-slate-400 active:bg-white/5"
             >
               <Sparkles size={11} /> Open in AI chat

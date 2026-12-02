@@ -3,8 +3,8 @@
 This is the exact information to enter when creating the app and publishing it. It is written for the current build:
 
 - Package: **`com.quantdesk.ai`**
-- Version: **1.0.0 (versionCode 1)**
-- Upload bundle: `playstore/quant-desk-ai-1.0.0-release.aab`
+- Version: **1.0.1 (versionCode 2)**
+- Upload bundle: `playstore/quant-desk-ai-1.0.1-release.aab`
 - Upload key: `android/keystore/quantdesk-upload.jks` (credentials in `android/keystore.properties`, both gitignored)
 
 Play Store uses the **AAB** for production. The APK is only for sideloading and local testing.
@@ -80,6 +80,9 @@ WHAT YOU GET
 - Macro trends: Fed funds, CPI, 10Y-2Y curve, dollar index and VIX, with 1m/3m direction.
 - AI Macro Strategy and ULIS: directional bias, cascade risk and a written read from live data.
 - Movable charts with a composite bias strip, funding, positioning and liquidation context.
+- Chart drawing tools: trendlines, horizontal levels and zones, saved on the device.
+- AI chart read: long/short/wait, confidence, entry, invalidation, support and resistance.
+- Local AI memory: your recent conversation is saved on the device.
 - Funding, open interest and liquidation context.
 - Price alerts from the header bell, with local Android notifications.
 - Every panel prints its source and timestamp. Missing data is reported, not invented.
@@ -306,7 +309,7 @@ Manual alternative: Play Console → Monetize with Play → Products → Subscri
 ### Internal testing (first)
 
 1. Testing → Internal testing → Create new release.
-2. Upload `playstore/quant-desk-ai-1.0.0-release.aab`.
+2. Upload `playstore/quant-desk-ai-1.0.1-release.aab`.
 3. Add your Google account as a tester.
 4. Install from the Play link.
 5. Test subscribe, restore, cancel and manage subscription.
@@ -331,9 +334,9 @@ Release notes are in `playstore/RELEASE_NOTES.md`.
 
 | Field | Value |
 |---|---|
-| Artifact | `playstore/quant-desk-ai-1.0.0-release.aab` |
-| versionCode | `1` |
-| versionName | `1.0.0` |
+| Artifact | `playstore/quant-desk-ai-1.0.1-release.aab` |
+| versionCode | `2` |
+| versionName | `1.0.1` |
 | Package | `com.quantdesk.ai` |
 | Min SDK | 24 |
 | Target SDK | 36 |

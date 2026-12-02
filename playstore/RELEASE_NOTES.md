@@ -1,4 +1,4 @@
-# Release notes — Quant Desk AI 1.0.0
+# Release notes — Quant Desk AI 1.0.1
 
 ## Short (Play Console, < 500 chars)
 
@@ -6,8 +6,11 @@ AI-first crypto desk: live cross-venue prices, movable charts, CVD, funding, liq
 
 ## Full
 
-- **AI Desk** — ask about flow, funding, liquidations, CVD, macro or the chart. Live data is loaded before every answer.
-- **Chart** — 300 candles, drag to pan, pinch-free zoom buttons, tap for OHLC, EMA20/50, volume, live-edge button.
+- **AI Desk** — ask about flow, funding, liquidations, CVD, macro or the chart. Live data is loaded before every answer. Ask for a long/short call and it gives a clear data-based lean with confidence, entry, invalidation and risk.
+- **AI memory** — recent conversation is saved on the device and restored on launch. Clear it from the chat header.
+- **Chart** — 300 candles, drag to pan, zoom buttons, tap for OHLC, EMA20/50, volume, live-edge button.
+- **Chart drawing tools** — horizontal levels, trendlines and support/resistance zones. Saved per symbol and timeframe.
+- **AI chart read** — Analyze returns a long/short/wait call, confidence, entry, stop, target, support and resistance, and draws the levels on the chart.
 - **Chart signals** — composite up/down bias, CVD, taker flow, funding, long/short and liquidation chips. Tap a chip for the number behind it.
 - **CVD tab** — cumulative volume delta with 1m–4h windows, buy ratio, divergence and Binance / Coinbase / Hyperliquid venue deltas.
 - **Market** — cross-venue prices, Coinbase and Hyperliquid premium, spot/perp flow and macro snapshot.
@@ -23,4 +26,5 @@ AI-first crypto desk: live cross-venue prices, movable charts, CVD, funding, liq
 
 - Data and analytics only. No order execution, custody, wallet or investment advice.
 - Subscriptions are sold through Google Play and can be cancelled in Google Play.
-- AI answers are generated from live market data and are not stored by the app.
+- AI answers are generated from live market data. The conversation is saved locally on the device and can be cleared in the chat header.
+- AI directional calls are data-based leans, not personalized investment advice.

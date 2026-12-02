@@ -172,7 +172,7 @@ const MobileULIS: React.FC<{ symbol: string; onBack: () => void; onAskAI?: (prom
             <MobileAICard
               symbol={symbol}
               title="AI ULIS read"
-              prompt={`You are the Quant Desk ULIS engine. Using the live DATA and PAGE_SIGNALS, explain the current liquidity and instability regime. Cover: cascade risk, the nearest liquidation levels, funding/positioning crowding, and what would confirm or invalidate the risk. Give a 0–100 instability score and a one-line risk. Under 170 words. No advice.`}
+              prompt={`You are the Quant Desk ULIS engine. Using the live DATA and PAGE_SIGNALS, explain the current liquidity and instability regime. Give a clear risk stance: LONG, SHORT or WAIT for the next session, with confidence, the nearest invalidation level, and one risk. Cover cascade risk, the nearest liquidation levels, and funding/positioning crowding. Call it a data-based lean, not personalized advice. Under 170 words. Do not dodge the question.`}
               extra={JSON.stringify({
                 instability: calc.score, risk: calc.risk, z_stretch: calc.maxZ,
                 nearest_level: calc.nearest, components: calc.parts,
@@ -182,7 +182,7 @@ const MobileULIS: React.FC<{ symbol: string; onBack: () => void; onAskAI?: (prom
           </div>
           {onAskAI && (
             <button
-              onClick={() => onAskAI(`Walk me through the current ${symbol.replace('USDT', '')} liquidity and cascade risk. Use the live ULIS levels, liquidation clusters and flow data.`)}
+              onClick={() => onAskAI(`Give me a clear long, short or wait call on ${symbol.replace('USDT', '')} from the current ULIS liquidity and cascade risk. Use the live levels, liquidation clusters and flow. Give confidence, invalidation and risk. Do not dodge the question.`)}
               className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 py-2 text-[10px] text-slate-400 active:bg-white/5"
             >
               <AlertTriangle size={11} /> Open in AI chat

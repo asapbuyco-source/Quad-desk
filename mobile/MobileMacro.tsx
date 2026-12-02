@@ -134,7 +134,7 @@ const MobileMacro: React.FC<{ onBack: () => void; onAskAI?: (prompt: string) => 
       )}
 
       <button
-        onClick={() => onAskAI?.('Read the current macro and FX backdrop. What does it mean for crypto perps over the next 1–2 weeks? Cover rates, inflation, the dollar, the curve and volatility. Be concise and data-based.')}
+        onClick={() => onAskAI?.('Read the current macro and FX backdrop and give a clear long, short or wait lean for crypto perps over the next 1-2 weeks. Cover rates, inflation, the dollar, the curve and volatility. Give confidence, invalidation and risk. Do not dodge the question.')}
         className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-accent to-purple-500 py-2.5 text-[11px] font-bold text-white active:opacity-90"
       >
         <Sparkles size={12} /> Ask AI about macro

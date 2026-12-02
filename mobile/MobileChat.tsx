@@ -1,10 +1,29 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Send, Sparkles, Loader2, ArrowUpRight, TrendingUp, Flame, Globe2 } from 'lucide-react';
+import { Send, Sparkles, Loader2, ArrowUpRight, TrendingUp, Flame, Globe2, Trash2 } from 'lucide-react';
 import { runAssistant, AssistantMessage } from '../utils/groq';
 import { buildAIContext } from './aiContext';
+import { loadSignals } from './signals';
 import type { PlanState } from './billing';
 
 const USAGE_KEY = 'qdm.ai.usage.v1';
+const CHAT_KEY = 'qdm.ai.chat.v1';
+const GREETING = 'Ask me about the chart, funding, liquidations, CVD or macro. Ask for a long/short call and I will give you a clear data-based lean with confidence, invalidation and risk.';
+
+function readChat(): AssistantMessage[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CHAT_KEY) || 'null');
+    if (Array.isArray(raw)) {
+      const rows = raw.filter((m: any) =>
+        m && (m.role === 'user' || m.role === 'assistant') &&
+        typeof m.content === 'string' && m.content.trim(),
+      ) as AssistantMessage[];
+      if (rows.length) return rows.slice(-40);
+    }
+  } catch {
+    /* ignore */
+  }
+  return [{ role: 'assistant', content: GREETING }];
+}
 
 const clean = (text: string): string => text
   .replace(/\*\*(.*?)\*\*/gs, '$1')
@@ -36,10 +55,7 @@ interface Props {
 const MobileChat: React.FC<Props> = ({ symbol, plan, seed, onUpgrade }) => {
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
-  const [messages, setMessages] = useState<AssistantMessage[]>([{
-    role: 'assistant',
-    content: 'Ask me about the chart, funding, liquidations, CVD across venues or macro trends. I read live data before every answer.',
-  }]);
+  const [messages, setMessages] = useState<AssistantMessage[]>(readChat);
   const [error, setError] = useState<string | null>(null);
   const [usage, setUsage] = useState(readUsage);
   const listRef = useRef<HTMLDivElement>(null);
@@ -77,6 +93,25 @@ const MobileChat: React.FC<Props> = ({ symbol, plan, seed, onUpgrade }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seed]);
 
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      try {
+        localStorage.setItem(CHAT_KEY, JSON.stringify(messages.filter(m => m.content.trim()).slice(-40)));
+      } catch {
+        /* storage full */
+      }
+    }, 400);
+    return () => window.clearTimeout(id);
+  }, [messages]);
+
+  const clearChat = () => {
+    setMessages([{ role: 'assistant', content: GREETING }]);
+    setInput('');
+    setError(null);
+    try { localStorage.removeItem(CHAT_KEY); } catch { /* ignore */ }
+    keepComposerVisible();
+  };
+
   const send = async (text?: string) => {
     const q = (text ?? input).trim();
     if (!q || busy) return;
@@ -90,8 +125,14 @@ const MobileChat: React.FC<Props> = ({ symbol, plan, seed, onUpgrade }) => {
     const next = [...messages, { role: 'user' as const, content: q }];
     setMessages([...next, { role: 'assistant', content: '' }]);
     try {
-      const context = await buildAIContext(symbol);
-      const answer = await runAssistant(next, context, (delta) => {
+      const [context, bias] = await Promise.all([
+        buildAIContext(symbol),
+        loadSignals(symbol).catch(() => null),
+      ]);
+      const biasedContext = bias
+        ? `${context}\n\nDESK_BIAS:\n${JSON.stringify({ up: bias.up, down: bias.down, items: bias.items })}`
+        : context;
+      const answer = await runAssistant(next, biasedContext, (delta) => {
         setMessages(m => {
           const last = m[m.length - 1];
           if (last?.role !== 'assistant') return m;
@@ -119,9 +160,9 @@ const MobileChat: React.FC<Props> = ({ symbol, plan, seed, onUpgrade }) => {
 
   const suggestions = [
     { icon: <TrendingUp size={12} />, text: `Read ${base} flow` },
+    { icon: <ArrowUpRight size={12} />, text: `Long or short ${base}?` },
     { icon: <Flame size={12} />, text: 'Where are liquidations?' },
     { icon: <Globe2 size={12} />, text: 'Macro trend right now?' },
-    { icon: <ArrowUpRight size={12} />, text: 'Coinbase vs Binance?' },
   ];
 
   return (
@@ -136,9 +177,14 @@ const MobileChat: React.FC<Props> = ({ symbol, plan, seed, onUpgrade }) => {
             <div className="font-mono text-[9px] text-slate-500">{left}/{limit} left today</div>
           </div>
         </div>
-        <span className="flex items-center gap-1 rounded-full bg-white/5 px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider text-slate-500">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> live data
-        </span>
+        <div className="flex items-center gap-1.5">
+          <span className="flex items-center gap-1 rounded-full bg-white/5 px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider text-slate-500">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> live data
+          </span>
+          <button onClick={clearChat} aria-label="Clear chat" className="rounded-md border border-white/10 p-1 text-slate-500 active:bg-white/10">
+            <Trash2 size={11} />
+          </button>
+        </div>
       </div>
 
       <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
@@ -216,7 +262,7 @@ const MobileChat: React.FC<Props> = ({ symbol, plan, seed, onUpgrade }) => {
             </button>
           </div>
           <div className="mt-1.5 flex items-center justify-between font-mono text-[8px] text-slate-500">
-            <span>Live recorded data · not investment advice</span>
+            <span>Live data · saved on this device · not investment advice</span>
             <span>{plan.tier === 'free' ? 'Free' : plan.tier === 'ai' ? 'AI Pro' : 'Desk Pro'}</span>
           </div>
         </div>

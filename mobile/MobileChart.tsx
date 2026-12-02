@@ -1,9 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Minus, Plus, RefreshCw, Sparkles, TrendingDown, TrendingUp, X,
+  Loader2, Minus, MousePointer2, RefreshCw, Sparkles, Square, Trash2, TrendingDown,
+  TrendingUp, Undo2, X, ZoomIn, ZoomOut,
 } from 'lucide-react';
 import { getJson } from './api';
 import { biasLabel, loadSignals, SignalBundle } from './signals';
+import { buildAIContext } from './aiContext';
+import { runAssistant } from '../utils/groq';
+import {
+  AiChartRead, ChartDrawing, ChartPoint, ChartTool, computeLevels, drawingColor,
+  parseAiRead, readDrawings, saveDrawings,
+} from './chartTools';
 
 const INTERVALS = ['1m', '5m', '15m', '1h', '4h', '1d'] as const;
 type Interval = (typeof INTERVALS)[number];
@@ -29,6 +36,13 @@ function ema(values: number[], period: number): (number | null)[] {
   return out;
 }
 
+const TOOLS: { id: ChartTool; label: string; icon: React.ReactNode }[] = [
+  { id: 'cursor', label: 'Inspect and pan', icon: <MousePointer2 size={13} /> },
+  { id: 'hline', label: 'Horizontal line', icon: <Minus size={13} /> },
+  { id: 'trend', label: 'Trend line', icon: <TrendingUp size={13} /> },
+  { id: 'zone', label: 'Support or resistance zone', icon: <Square size={13} /> },
+];
+
 const MobileChart: React.FC<{ symbol: string; onAskAI: (prompt: string) => void }> = ({ symbol, onAskAI }) => {
   const [tf, setTf] = useState<Interval>('15m');
   const [candles, setCandles] = useState<Candle[]>([]);
@@ -40,6 +54,12 @@ const MobileChart: React.FC<{ symbol: string; onAskAI: (prompt: string) => void 
   const [viewCount, setViewCount] = useState(90);
   const [signals, setSignals] = useState<SignalBundle | null>(null);
   const [activeSignal, setActiveSignal] = useState<string | null>(null);
+  const [tool, setTool] = useState<ChartTool>('cursor');
+  const [drawings, setDrawings] = useState<ChartDrawing[]>([]);
+  const [pending, setPending] = useState<ChartPoint[]>([]);
+  const [ai, setAi] = useState<AiChartRead | null>(null);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
   const dragRef = useRef<{ x: number; end: number; moved: boolean } | null>(null);
 
   const load = async (force = false) => {
@@ -79,12 +99,21 @@ const MobileChart: React.FC<{ symbol: string; onAskAI: (prompt: string) => void 
     setLoading(true);
     setHover(null);
     setEndIndex(null);
+    setPending([]);
+    setTool('cursor');
+    setAi(null);
+    setAiError(null);
+    setDrawings(readDrawings(symbol, tf));
     load();
     loadSignalData();
     const id = setInterval(() => { load(); loadSignalData(); }, 30000);
     return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [symbol, tf]);
+
+  useEffect(() => {
+    saveDrawings(symbol, tf, drawings);
+  }, [symbol, tf, drawings]);
 
   const lastIdx = candles.length - 1;
   const end = endIndex == null ? lastIdx : clamp(endIndex, Math.min(viewCount - 1, lastIdx), lastIdx);
@@ -142,6 +171,79 @@ const MobileChart: React.FC<{ symbol: string; onAskAI: (prompt: string) => void 
       : { hour: '2-digit', minute: '2-digit' }
   ));
 
+  const xForTime = (t: number) => {
+    if (!visible.length) return null;
+    let best = 0;
+    let bestDiff = Infinity;
+    visible.forEach((c, i) => {
+      const d = Math.abs(c.t - t);
+      if (d < bestDiff) { bestDiff = d; best = i; }
+    });
+    return x(best);
+  };
+
+  const priceForY = (yy: number) => min + (1 - (yy - priceTop) / PRICE_H) * span;
+  const timeForX = (xx: number) => {
+    const rel = Math.round((xx - PAD_L - slot / 2) / slot);
+    const idx = clamp(rel, 0, visible.length - 1);
+    return visible[idx]?.t ?? Date.now();
+  };
+
+  const levelLine = (p: number, label: string, color: string, showLabel = true, side: 'left' | 'right' = 'left') => {
+    if (p < min || p > max) return null;
+    const yy = y(p);
+    const width = Math.max(34, label.length * 5.5 + 8);
+    const boxX = side === 'right' ? W - PAD_R - 4 - width : PAD_L + 2;
+    return (
+      <g key={`${label}-${p}-${side}`}>
+        <line x1={PAD_L} y1={yy} x2={W - PAD_R} y2={yy} stroke={color} strokeWidth="0.9" strokeDasharray="6 4" opacity="0.85" />
+        {showLabel && (
+          <>
+            <rect x={boxX} y={yy - 8} width={width} height={14} rx="3" fill="#09090b" opacity="0.9" />
+            <text x={side === 'right' ? boxX + width - 4 : boxX + 4} y={yy + 3} textAnchor={side === 'right' ? 'end' : 'start'} fill={color} fontSize="8" fontFamily="JetBrains Mono, monospace">{label}</text>
+          </>
+        )}
+      </g>
+    );
+  };
+
+  const renderDrawing = (d: ChartDrawing) => {
+    if (d.type === 'hline') {
+      const p = d.points[0]?.p;
+      if (!Number.isFinite(p)) return null;
+      return levelLine(p, 'LINE', d.color);
+    }
+    if (d.type === 'trend' && d.points.length >= 2) {
+      const x1 = xForTime(d.points[0].t);
+      const x2 = xForTime(d.points[1].t);
+      if (x1 == null || x2 == null) return null;
+      return (
+        <g key={d.id}>
+          <line x1={x1} y1={y(d.points[0].p)} x2={x2} y2={y(d.points[1].p)} stroke={d.color} strokeWidth="1.6" />
+          <circle cx={x1} cy={y(d.points[0].p)} r="3" fill={d.color} stroke="#fff" strokeWidth="0.7" />
+          <circle cx={x2} cy={y(d.points[1].p)} r="3" fill={d.color} stroke="#fff" strokeWidth="0.7" />
+        </g>
+      );
+    }
+    if (d.type === 'zone' && d.points.length >= 2) {
+      const x1 = xForTime(d.points[0].t);
+      const x2 = xForTime(d.points[1].t);
+      if (x1 == null || x2 == null) return null;
+      const y1 = y(d.points[0].p);
+      const y2 = y(d.points[1].p);
+      return (
+        <g key={d.id}>
+          <rect
+            x={Math.min(x1, x2)} y={Math.min(y1, y2)}
+            width={Math.abs(x2 - x1)} height={Math.max(2, Math.abs(y2 - y1))}
+            fill={d.color} opacity="0.12" stroke={d.color} strokeWidth="0.8" strokeDasharray="3 3"
+          />
+        </g>
+      );
+    }
+    return null;
+  };
+
   const absoluteHover = (clientX: number, rect: DOMRect) => {
     const px = ((clientX - rect.left) / rect.width) * W;
     const rel = Math.round((px - PAD_L - slot / 2) / slot);
@@ -150,6 +252,7 @@ const MobileChart: React.FC<{ symbol: string; onAskAI: (prompt: string) => void 
   };
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (tool !== 'cursor') return;
     e.currentTarget.setPointerCapture(e.pointerId);
     dragRef.current = { x: e.clientX, end, moved: false };
     setHover(null);
@@ -157,7 +260,7 @@ const MobileChart: React.FC<{ symbol: string; onAskAI: (prompt: string) => void 
 
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
-    if (!drag) return;
+    if (!drag || tool !== 'cursor') return;
     const rect = e.currentTarget.getBoundingClientRect();
     const dx = e.clientX - drag.x;
     if (Math.abs(dx) > 3) drag.moved = true;
@@ -169,6 +272,28 @@ const MobileChart: React.FC<{ symbol: string; onAskAI: (prompt: string) => void 
   };
 
   const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (tool !== 'cursor') {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const px = ((e.clientX - rect.left) / rect.width) * W;
+      const py = ((e.clientY - rect.top) / rect.height) * H;
+      if (px < PAD_L || px > W - PAD_R || py < priceTop || py > priceTop + PRICE_H + VOL_H) return;
+      const point: ChartPoint = { t: timeForX(px), p: Number(priceForY(py).toFixed(2)) };
+      if (tool === 'hline') {
+        setDrawings(prev => [...prev, { id: `${Date.now()}-h`, type: 'hline', points: [point], color: drawingColor('hline') }]);
+        setPending([]);
+        setTool('cursor');
+        return;
+      }
+      const next = [...pending, point];
+      if (next.length < 2) {
+        setPending(next);
+      } else {
+        setDrawings(prev => [...prev, { id: `${Date.now()}-${tool}`, type: tool, points: next, color: drawingColor(tool) }]);
+        setPending([]);
+        setTool('cursor');
+      }
+      return;
+    }
     const drag = dragRef.current;
     dragRef.current = null;
     if (!drag || drag.moved) return;
@@ -186,6 +311,61 @@ const MobileChart: React.FC<{ symbol: string; onAskAI: (prompt: string) => void 
     const next = clamp(viewCount + dir * 20, 40, 180);
     setViewCount(next);
     if (next > visible.length && endIndex != null) setEndIndex(null);
+  };
+
+  const chooseTool = (next: ChartTool) => {
+    setTool(next);
+    setPending([]);
+    setHover(null);
+  };
+
+  const undo = () => setDrawings(prev => prev.slice(0, -1));
+  const clearDrawings = () => {
+    if (drawings.length && !window.confirm('Clear all drawings on this symbol and timeframe?')) return;
+    setDrawings([]);
+    setPending([]);
+    setTool('cursor');
+  };
+
+  const analyze = async () => {
+    if (aiBusy) return;
+    setAiBusy(true);
+    setAiError(null);
+    setActiveSignal(null);
+    try {
+      const context = await buildAIContext(symbol);
+      const prompt = `Analyze this ${base} ${tf} chart. The composite bias is ${signals ? `${signals.up}% up / ${signals.down}% down` : 'not loaded'}. Use the live DATA. Return ONLY a compact JSON object, no markdown or code fences, with keys: action ("long", "short" or "wait"), bias ("bullish", "bearish" or "neutral"), confidence (0-100), entry (one price), stop (one price), target (one price), invalidation (one price), support (array of 2-3 prices below the current price), resistance (array of 2-3 prices above the current price), forecast (one short sentence). Start with the action. Your action must agree with the higher-probability side of the composite unless you explicitly say "conflict" and explain it. Choose LONG or SHORT unless the data is genuinely balanced. If you choose WAIT, give the exact trigger price for a long and a short. Use only prices supported by the data or the visible structure. Do not dodge the question.`;
+      const raw = await runAssistant([{ role: 'user', content: prompt }], context);
+      const fallback = computeLevels(visible, close);
+      const parsed = parseAiRead(raw, fallback, close);
+      if (signals) {
+        const composite = signals.up >= 55 ? 'long' : signals.up <= 45 ? 'short' : 'wait';
+        if (composite !== 'wait' && parsed.action !== composite) {
+          parsed.action = composite;
+          parsed.bias = composite === 'long' ? 'bullish' : 'bearish';
+          parsed.confidence = composite === 'long' ? signals.up : signals.down;
+          parsed.entry = close;
+          parsed.stop = composite === 'short' ? parsed.resistance[0] : parsed.support[0];
+          parsed.target = composite === 'short' ? parsed.support[0] : parsed.resistance[0];
+          parsed.invalidation = parsed.stop;
+          parsed.forecast = `Composite ${signals.up}% up / ${signals.down}% down. ${composite.toUpperCase()} bias, entry ${fmt(close)}, stop ${fmt(parsed.stop || close)}, target ${fmt(parsed.target || close)}.`;
+        }
+      }
+      setAi(parsed);
+    } catch {
+      const fallback = computeLevels(visible, close);
+      setAi({
+        action: 'wait',
+        bias: 'neutral',
+        confidence: 50,
+        support: fallback.support,
+        resistance: fallback.resistance,
+        forecast: 'AI read unavailable. Showing deterministic swing levels.',
+      });
+      setAiError('AI read unavailable — showing chart levels.');
+    } finally {
+      setAiBusy(false);
+    }
   };
 
   const active = signals?.items.find(i => i.id === activeSignal) || null;
@@ -207,6 +387,10 @@ const MobileChart: React.FC<{ symbol: string; onAskAI: (prompt: string) => void 
       };
     }),
   ] : [];
+
+  const actionTone = ai?.action === 'long' ? 'text-emerald-400' : ai?.action === 'short' ? 'text-rose-400' : 'text-amber-400';
+  const aiColor = ai?.action === 'long' ? '#10b981' : ai?.action === 'short' ? '#f43f5e' : '#f59e0b';
+  const target = ai?.target != null && Number.isFinite(ai.target) ? clamp(ai.target, min, max) : null;
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -234,10 +418,10 @@ const MobileChart: React.FC<{ symbol: string; onAskAI: (prompt: string) => void 
               {live ? '● Live' : 'Live'}
             </button>
             <button onClick={() => zoom(-1)} className="rounded-lg border border-white/10 p-1.5 text-slate-400 active:bg-white/10" aria-label="Zoom out">
-              <Minus size={12} />
+              <ZoomOut size={12} />
             </button>
             <button onClick={() => zoom(1)} className="rounded-lg border border-white/10 p-1.5 text-slate-400 active:bg-white/10" aria-label="Zoom in">
-              <Plus size={12} />
+              <ZoomIn size={12} />
             </button>
             <button onClick={() => load(true)} disabled={loading} className="rounded-lg border border-white/10 p-2 text-slate-400 active:bg-white/10 disabled:opacity-50" aria-label="Refresh">
               <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
@@ -258,7 +442,7 @@ const MobileChart: React.FC<{ symbol: string; onAskAI: (prompt: string) => void 
             {signalChips.map(chip => (
               <button
                 key={chip.id}
-                onClick={() => setActiveSignal(chip.id === activeSignal ? null : chip.id)}
+                onClick={() => { setActiveSignal(chip.id === activeSignal ? null : chip.id); }}
                 className={`shrink-0 rounded-full border px-2 py-1 font-mono text-[8px] font-bold ${
                   activeSignal === chip.id
                     ? 'border-brand-accent/50 bg-brand-accent/15 text-brand-accent'
@@ -271,6 +455,41 @@ const MobileChart: React.FC<{ symbol: string; onAskAI: (prompt: string) => void 
           </div>
         )}
       </div>
+
+      <div className="scrollbar-hide flex items-center gap-1 border-b border-white/5 px-3 py-1.5">
+        {TOOLS.map(t => (
+          <button
+            key={t.id}
+            onClick={() => chooseTool(t.id)}
+            aria-label={t.label}
+            className={`flex h-7 w-7 items-center justify-center rounded-lg border ${
+              tool === t.id ? 'border-brand-accent bg-brand-accent text-white' : 'border-white/10 bg-white/[0.03] text-slate-400'
+            }`}
+          >
+            {t.icon}
+          </button>
+        ))}
+        <button onClick={undo} disabled={!drawings.length} aria-label="Undo drawing" className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 text-slate-400 disabled:opacity-30">
+          <Undo2 size={13} />
+        </button>
+        <button onClick={clearDrawings} disabled={!drawings.length} aria-label="Clear drawings" className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 text-slate-400 disabled:opacity-30">
+          <Trash2 size={13} />
+        </button>
+        <button
+          onClick={analyze}
+          disabled={aiBusy}
+          className="ml-auto flex items-center gap-1 rounded-lg bg-gradient-to-r from-brand-accent to-purple-500 px-2.5 py-1.5 text-[9px] font-bold text-white active:opacity-90 disabled:opacity-60"
+        >
+          {aiBusy ? <Loader2 size={11} className="animate-spin" /> : <Sparkles size={11} />}
+          {aiBusy ? 'Analyzing…' : ai ? 'Refresh read' : 'Analyze'}
+        </button>
+      </div>
+
+      {tool !== 'cursor' && (
+        <div className="border-b border-brand-accent/20 bg-brand-accent/10 px-3 py-1 font-mono text-[8px] text-brand-accent">
+          {pending.length ? 'Tap the second point to finish' : tool === 'hline' ? 'Tap a price level' : 'Tap the first point'}
+        </div>
+      )}
 
       <div
         className="relative min-h-0 flex-1 p-1"
@@ -312,6 +531,27 @@ const MobileChart: React.FC<{ symbol: string; onAskAI: (prompt: string) => void 
 
           <polyline points={line(ema20.slice(start, end + 1))} fill="none" stroke="#38bdf8" strokeWidth="1.3" vectorEffect="non-scaling-stroke" opacity="0.9" />
           <polyline points={line(ema50.slice(start, end + 1))} fill="none" stroke="#f59e0b" strokeWidth="1.3" vectorEffect="non-scaling-stroke" opacity="0.85" />
+
+          {target != null && (
+            <g opacity="0.85">
+              <rect
+                x={x(visible.length - 1)} y={Math.min(y(close), y(target))}
+                width={Math.max(4, W - PAD_R - x(visible.length - 1))}
+                height={Math.max(2, Math.abs(y(target) - y(close)))}
+                fill={aiColor} opacity="0.06"
+              />
+              <line x1={x(visible.length - 1)} y1={y(close)} x2={W - PAD_R - 6} y2={y(target)} stroke={aiColor} strokeWidth="1.3" strokeDasharray="6 4" />
+              <polygon points={`${W - PAD_R - 6},${y(target)} ${W - PAD_R - 14},${y(target) - 4} ${W - PAD_R - 14},${y(target) + 4}`} fill={aiColor} />
+              <text x={W - PAD_R - 10} y={y(target) - 7} textAnchor="end" fill={aiColor} fontSize="9" fontFamily="JetBrains Mono, monospace">target {fmt(target)}</text>
+            </g>
+          )}
+
+          {ai?.support.map((p, i) => levelLine(p, `S${i + 1}`, '#10b981', i === 0, 'right'))}
+          {ai?.resistance.map((p, i) => levelLine(p, `R${i + 1}`, '#f43f5e', i === 0, 'right'))}
+          {drawings.map(renderDrawing)}
+          {pending.length === 1 && (
+            <circle cx={xForTime(pending[0].t) ?? PAD_L} cy={y(pending[0].p)} r="4" fill="#a855f7" stroke="#fff" strokeWidth="1" />
+          )}
 
           <line x1={PAD_L} y1={y(close)} x2={W - PAD_R} y2={y(close)} stroke={up ? '#10b981' : '#f43f5e'} strokeWidth="0.7" strokeDasharray="4 3" opacity="0.6" />
           <rect x={W - PAD_R + 2} y={y(close) - 9} width={PAD_R - 4} height="18" rx="3" fill={up ? '#065f46' : '#7f1d1d'} />
@@ -368,7 +608,7 @@ const MobileChart: React.FC<{ symbol: string; onAskAI: (prompt: string) => void 
                   <>
                     <div className={`mt-1 font-mono text-[18px] font-black ${active.direction === 'up' ? 'text-emerald-400' : active.direction === 'down' ? 'text-rose-400' : 'text-slate-300'}`}>{active.value}</div>
                     <div className="mt-0.5 text-[9px] leading-tight text-slate-500">{active.detail}</div>
-                    <div className="mt-1 font-mono text-[8px] text-slate-500">
+                    <div className="mt-1 font-mono text-[8px] text-slate-600">
                       contribution {active.contribution >= 0 ? '+' : ''}{active.contribution.toFixed(1)} pts · {active.weight}
                     </div>
                   </>
@@ -388,17 +628,41 @@ const MobileChart: React.FC<{ symbol: string; onAskAI: (prompt: string) => void 
         )}
       </div>
 
+      {ai && (
+        <div className="border-t border-white/5 px-3 py-2">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className={`font-mono text-[15px] font-black uppercase ${actionTone}`}>{ai.action}</span>
+              <span className="font-mono text-[9px] text-slate-400">{ai.bias} · {ai.confidence}% confidence</span>
+              <span className="rounded bg-white/5 px-1 py-0.5 font-mono text-[7px] uppercase tracking-wider text-slate-500">AI read</span>
+            </div>
+            <button onClick={() => setAi(null)} className="rounded border border-white/10 p-1 text-slate-500 active:bg-white/10" aria-label="Close AI chart read">
+              <X size={11} />
+            </button>
+          </div>
+          <p className="mt-1 line-clamp-2 text-[9px] leading-relaxed text-slate-400">{ai.forecast}</p>
+          <div className="scrollbar-hide mt-1 flex gap-1 overflow-x-auto">
+            {ai.entry != null && <span className="shrink-0 rounded bg-white/5 px-1.5 py-0.5 font-mono text-[8px] text-slate-300">entry {fmt(ai.entry)}</span>}
+            {ai.stop != null && <span className="shrink-0 rounded bg-rose-500/10 px-1.5 py-0.5 font-mono text-[8px] text-rose-400">stop {fmt(ai.stop)}</span>}
+            {ai.support.map((p, i) => <span key={`s${i}`} className="shrink-0 rounded bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[8px] text-emerald-400">S{i + 1} {fmt(p)}</span>)}
+            {ai.resistance.map((p, i) => <span key={`r${i}`} className="shrink-0 rounded bg-rose-500/10 px-1.5 py-0.5 font-mono text-[8px] text-rose-400">R{i + 1} {fmt(p)}</span>)}
+            {ai.target != null && <span className="shrink-0 rounded bg-white/5 px-1.5 py-0.5 font-mono text-[8px] text-slate-300">target {fmt(ai.target)}</span>}
+          </div>
+          {aiError && <div className="mt-1 font-mono text-[8px] text-amber-400">{aiError}</div>}
+        </div>
+      )}
+
       <div className="border-t border-white/5 p-3">
         <div className="flex gap-2">
           <button
-            onClick={() => onAskAI(`Read this ${base} ${tf} chart. Use the live market, CVD, order flow, funding, positioning, liquidations and macro data. The composite bias is ${signals ? `${signals.up}% up / ${signals.down}% down` : 'not loaded'}. Explain structure, flow and the key levels to watch.`)}
+            onClick={() => onAskAI(`Read this ${base} ${tf} chart. Use the live market, CVD, order flow, funding, positioning, liquidations and macro data. The composite bias is ${signals ? `${signals.up}% up / ${signals.down}% down` : 'not loaded'}. Give a clear long, short or wait call with confidence, entry, invalidation and the key levels. Do not dodge the question.`)}
             className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-accent to-purple-500 py-2.5 text-[11px] font-bold text-white active:opacity-90"
           >
             <Sparkles size={12} /> Ask AI about this chart
           </button>
         </div>
-        <p className="mt-1.5 text-center font-mono text-[8px] text-slate-500">
-          Binance spot · drag to pan · tap for OHLC · {signals ? `${signals.up}% up bias` : 'loading bias'} · not investment advice
+        <p className="mt-1.5 text-center font-mono text-[8px] text-slate-600">
+          Binance spot · drag to pan · draw levels · Analyze for AI read · not investment advice
         </p>
       </div>
     </div>
