@@ -1607,7 +1607,7 @@ async def cvd(symbol: str = "BTCUSDT", interval: str = "5m", limit: int = 96):
 
     out: Dict[str, Any] = {
         "symbol": sym, "base": base, "interval": interval, "as_of": _now_iso(),
-        "source": "binance-fapi + coinbase + hyperliquid",
+        "source": "binance-spot + binance-fapi + coinbase + hyperliquid",
         "series": [], "summary": {}, "venues": {},
     }
 
@@ -1646,6 +1646,14 @@ async def cvd(symbol: str = "BTCUSDT", interval: str = "5m", limit: int = 96):
                                      params={"symbol": sym, "interval": interval, "limit": limit})
             return r.json()
 
+        async def spot_candles():
+            r = await client.get("https://data-api.binance.vision/api/v3/klines",
+                                 params={"symbol": sym, "interval": interval, "limit": limit})
+            if r.status_code >= 400:
+                return []
+            data = r.json()
+            return data if isinstance(data, list) else []
+
         async def binance_tape():
             rows = (await client.get("https://fapi.binance.com/fapi/v1/aggTrades",
                                      params={"symbol": sym, "limit": 1000})).json()
@@ -1672,38 +1680,69 @@ async def cvd(symbol: str = "BTCUSDT", interval: str = "5m", limit: int = 96):
                       for r in rows if isinstance(r, dict)]
             return tape(mapped, "p", "q", "b")
 
-        names = ["binance_candles", "binance_tape", "coinbase_tape", "hyperliquid_tape"]
+        names = ["perp_candles", "spot_candles", "binance_tape", "coinbase_tape", "hyperliquid_tape"]
         rows = await asyncio.gather(
-            binance_candles(), binance_tape(), coinbase_tape(), hyperliquid_tape(),
+            binance_candles(), spot_candles(), binance_tape(), coinbase_tape(), hyperliquid_tape(),
             return_exceptions=True,
         )
 
-    klines = rows[0] if isinstance(rows[0], list) else []
+    perp_klines = rows[0] if isinstance(rows[0], list) else []
+    spot_klines = rows[1] if isinstance(rows[1], list) else []
+
+    def build_series(klines: list) -> tuple[list, float, float]:
+        cumulative = 0.0
+        total_vol = 0.0
+        total_buy = 0.0
+        series = []
+        for k in klines:
+            try:
+                close = float(k[4])
+                vol = float(k[5])
+                taker_buy = float(k[9])
+                delta_base = (2.0 * taker_buy) - vol
+                delta_usd = delta_base * close
+                cumulative += delta_usd
+                total_vol += vol
+                total_buy += taker_buy
+                series.append({
+                    "t": int(k[0]),
+                    "close": close,
+                    "volume_usd": round(vol * close),
+                    "delta_usd": round(delta_usd),
+                    "cvd_usd": round(cumulative),
+                })
+            except Exception:
+                continue
+        return series, total_buy, total_vol
+
+    perp_series, perp_buy, perp_vol = build_series(perp_klines)
+    spot_series, spot_buy, spot_vol = build_series(spot_klines)
+    spot_by_t = {p["t"]: p for p in spot_series}
+
+    series = []
     cumulative = 0.0
     total_vol = 0.0
     total_buy = 0.0
-    series = []
-    for k in klines:
-        try:
-            close = float(k[4])
-            vol = float(k[5])
-            taker_buy = float(k[9])
-            delta_base = (2.0 * taker_buy) - vol
-            delta_usd = delta_base * close
-            cumulative += delta_usd
-            total_vol += vol
-            total_buy += taker_buy
-            series.append({
-                "t": int(k[0]),
-                "close": close,
-                "volume_usd": round(vol * close),
-                "delta_usd": round(delta_usd),
-                "cvd_usd": round(cumulative),
-            })
-        except Exception:
-            continue
+    for p in perp_series:
+        s = spot_by_t.get(p["t"], {})
+        delta = float(p["delta_usd"]) + float(s.get("delta_usd", 0))
+        cumulative += delta
+        total_vol += float(p["volume_usd"]) + float(s.get("volume_usd", 0))
+        series.append({
+            "t": p["t"],
+            "close": p["close"],
+            "volume_usd": round(float(p["volume_usd"]) + float(s.get("volume_usd", 0))),
+            "delta_usd": round(delta),
+            "cvd_usd": round(cumulative),
+        })
 
+    out["spot_series"] = spot_series
+    out["perp_series"] = perp_series
     out["series"] = series
+    total_buy = spot_buy + perp_buy
+    total_vol = spot_vol + perp_vol
+    spot_last = spot_series[-1] if spot_series else {}
+    perp_last = perp_series[-1] if perp_series else {}
     if series:
         first, last = series[0], series[-1]
         price_chg = ((last["close"] / first["close"]) - 1.0) * 100.0 if first["close"] else 0.0
@@ -1716,20 +1755,29 @@ async def cvd(symbol: str = "BTCUSDT", interval: str = "5m", limit: int = 96):
             divergence = "confirmed"
         else:
             divergence = "neutral"
+        buy_ratio = (total_buy / total_vol) if total_vol else None
+        control = "buyers" if buy_ratio and buy_ratio >= 0.55 else "sellers" if buy_ratio and buy_ratio <= 0.45 else "balanced"
         out["summary"] = {
             "bars": len(series),
             "cvd_usd": last["cvd_usd"],
             "delta_usd": last["delta_usd"],
             "cvd_change_usd": round(cvd_chg),
             "price_change_pct": round(price_chg, 3),
-            "buy_ratio": round(total_buy / total_vol, 4) if total_vol else None,
+            "buy_ratio": round(buy_ratio, 4) if buy_ratio is not None else None,
             "divergence": divergence,
             "slope_per_bar": round(cvd_chg / max(1, len(series) - 1)),
+            "spot_cvd_usd": spot_last.get("cvd_usd"),
+            "perp_cvd_usd": perp_last.get("cvd_usd"),
+            "spot_delta_usd": spot_last.get("delta_usd"),
+            "perp_delta_usd": perp_last.get("delta_usd"),
+            "spot_buy_ratio": round(spot_buy / spot_vol, 4) if spot_vol else None,
+            "perp_buy_ratio": round(perp_buy / perp_vol, 4) if perp_vol else None,
+            "control": control,
         }
     else:
         out["summary"] = {"error": "candle CVD unavailable"}
 
-    for name, row in zip(["binance", "coinbase", "hyperliquid"], rows[1:]):
+    for name, row in zip(["binance", "coinbase", "hyperliquid"], rows[2:]):
         if isinstance(row, Exception):
             out["venues"][name] = {"error": str(row)[:160]}
         else:
