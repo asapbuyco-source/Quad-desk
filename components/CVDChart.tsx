@@ -29,15 +29,19 @@ const usd = (n: number) => {
   return `$${Math.round(n)}`;
 };
 
+const INTERVALS = ['1m', '5m', '15m', '1h', '4h', '1d'] as const;
+type Interval = (typeof INTERVALS)[number];
+
 const CVDChart: React.FC = () => {
   const symbol = useStore(s => s.config.activeSymbol) || 'BTCUSDT';
+  const [interval, setInterval] = useState<Interval>('5m');
   const [data, setData] = useState<CvdResponse | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
     setBusy(true);
     try {
-      const res = await cachedJson<CvdResponse>(`/cvd?symbol=${symbol}&interval=5m&limit=96`, {
+      const res = await cachedJson<CvdResponse>(`/cvd?symbol=${symbol}&interval=${interval}&limit=96`, {
         ttlMs: 30000,
         timeoutMs: 45000,
       });
@@ -49,7 +53,11 @@ const CVDChart: React.FC = () => {
     }
   };
 
-  useEffect(() => { load(); }, [symbol]);
+  useEffect(() => {
+    setData(null);
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [symbol, interval]);
 
   const series = data?.series || [];
   const spotSeries = data?.spot_series || [];
@@ -97,7 +105,7 @@ const CVDChart: React.FC = () => {
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/5 px-3 py-2">
         <div className="flex items-center gap-2">
-          <span className="text-[12px] font-bold tracking-wider text-white">CVD · 5m</span>
+          <span className="text-[12px] font-bold tracking-wider text-white">CVD · {interval}</span>
           <span className="font-mono text-[12px] tabular-nums text-slate-100">
             {last.cvd_usd >= 0 ? '+' : ''}{usd(last.cvd_usd)}
           </span>
@@ -112,6 +120,23 @@ const CVDChart: React.FC = () => {
             <RefreshCw size={11} className={busy ? 'animate-spin' : ''} />
           </button>
         </div>
+      </div>
+
+      <div className="scrollbar-hide flex items-center gap-1 border-b border-white/5 px-3 py-1.5">
+        {INTERVALS.map(tf => (
+          <button
+            key={tf}
+            onClick={() => setInterval(tf)}
+            className={`rounded px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider ${
+              interval === tf ? 'bg-brand-accent text-white' : 'text-slate-500 hover:bg-white/5 hover:text-slate-300'
+            }`}
+          >
+            {tf}
+          </button>
+        ))}
+        <span className="ml-auto font-mono text-[8px] text-slate-600">
+          {data?.as_of ? new Date(data.as_of).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+        </span>
       </div>
 
       <div className="flex flex-wrap items-center gap-3 border-b border-white/5 px-3 py-1.5 font-mono text-[8px] text-slate-500">
