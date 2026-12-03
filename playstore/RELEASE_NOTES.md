@@ -1,4 +1,4 @@
-# Release notes — Quant Desk AI 1.0.1
+# Release notes — Quant Desk AI 1.0.2
 
 ## Short (Play Console, < 500 chars)
 
@@ -13,7 +13,8 @@ AI-first crypto desk: live cross-venue prices, movable charts, CVD, funding, liq
 - **AI chart read** — Analyze returns a long/short/wait call, confidence, entry, stop, target, support and resistance, and draws the levels on the chart.
 - **Chart signals** — composite up/down bias, CVD, taker flow, funding, long/short and liquidation chips. Tap a chip for the number behind it.
 - **CVD tab** — cumulative volume delta with 1m–4h windows, buy ratio, divergence and Binance / Coinbase / Hyperliquid venue deltas.
-- **Market** — cross-venue prices, Coinbase and Hyperliquid premium, spot/perp flow and macro snapshot.
+- **Market** — redesigned with venue icons, cross-venue prices, spot/perp flow, buyer/seller control and macro snapshot.
+- **Locked desks** — AI Pro and Desk Pro pages show a live blurred preview with an in-app subscribe popup.
 - **Macro Strategy** — directional bias gauge, weighted signal list and an AI strategy read.
 - **ULIS** — unstable-liquidity score, cascade proximity, risk components and a liquidation ladder.
 - **Macro & FX** — rates, inflation and dollar series when FRED is configured, plus live USD FX.

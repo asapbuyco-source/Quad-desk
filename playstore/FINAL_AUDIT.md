@@ -1,4 +1,4 @@
-# Final audit — Quant Desk AI 1.0.1 (versionCode 2)
+# Final audit — Quant Desk AI 1.0.2 (versionCode 3)
 
 Date: 2026-12-02
 
@@ -7,17 +7,17 @@ Date: 2026-12-02
 | Item | Value |
 |---|---|
 | Package | `com.quantdesk.ai` |
-| Version | 1.0.1 |
-| versionCode | 2 |
+| Version | 1.0.2 |
+| versionCode | 3 |
 | Min SDK | 24 |
 | Target SDK | 36 |
-| AAB | `playstore/quant-desk-ai-1.0.1-release.aab` (10.10 MB) |
-| Release APK | `playstore/quant-desk-ai-1.0.1-release.apk` (10.34 MB) |
-| Debug APK | `playstore/quant-desk-ai-1.0.1-debug.apk` (14.31 MB) |
+| AAB | `playstore/quant-desk-ai-1.0.2-release.aab` (10.10 MB) |
+| Release APK | `playstore/quant-desk-ai-1.0.2-release.apk` (10.35 MB) |
+| Debug APK | `playstore/quant-desk-ai-1.0.2-debug.apk` (14.32 MB) |
 | Upload key | `android/keystore/quantdesk-upload.jks` |
 | Certificate SHA-256 | `c0b415b00d6f342612a5dc72bef95bf93a14b161efe76d9e7f0a2f23855e0a96` |
 
-The version was bumped from 1.0.0 (1) to **1.0.1 (2)** because the rejected 1.0.0 upload already uses versionCode 1.
+The version was bumped from 1.0.0 (1) to **1.0.2 (3)** because the rejected 1.0.0 upload already uses versionCode 1.
 
 Verified:
 
@@ -31,7 +31,7 @@ Verified:
 A copy of the AAB is at:
 
 ```text
-C:\Users\pc\Downloads\quant-desk-ai-1.0.1-release.aab
+C:\Users\pc\Downloads\quant-desk-ai-1.0.2-release.aab
 ```
 
 ## What was implemented
@@ -69,6 +69,35 @@ C:\Users\pc\Downloads\quant-desk-ai-1.0.1-release.aab
 - More hub with desk filter.
 - Alerts in the header bell and More.
 - Branded animated chart loading screen.
+
+### Market redesign
+
+- Icon-led Live Market header, hero price card with premium chips and spread.
+- Spot 5m, Perp 5m and CVD-buy stat cards.
+- Cross-venue rows with venue icons, SPOT/PERP tags, prices and premiums.
+- Buyer/seller control gauge with venue deltas.
+- Macro cards with per-series icons.
+- Source and disclaimer footer.
+
+### Monetization and locked desks
+
+Free tier:
+- AI assistant (5 questions/day), Chart, Market, CVD, Alerts, Market Intel, Plans and Account.
+
+AI Pro:
+- Liquidations, Funding & OI, Positioning, RSI Screener, Markets, Macro & FX and Macro Strategy.
+
+Desk Pro:
+- Whales and ULIS, plus everything in AI Pro.
+
+Locked pages:
+- Render a live blurred preview of the real page behind a paywall card.
+- The card shows the tier, price, feature bullets and a Subscribe button.
+- Subscribe opens a bottom-sheet popup with AI Pro and Desk Pro cards.
+- “See plans” opens the existing Plans page.
+- More hub cards show AI Pro / Desk Pro lock badges.
+
+The gating is client-side for now. Server-side enforcement should be added when entitlements are moved behind the API.
 
 ### Backend
 
@@ -110,7 +139,7 @@ RevenueCat project, app, entitlements, products, offering and packages are built
 
 ### 4. Native QA
 
-The final APK/AAB is built, but the physical phone was disconnected. Install `quant-desk-ai-1.0.1-debug.apk` on the phone and verify:
+The final APK/AAB is built, but the physical phone was disconnected. Install `quant-desk-ai-1.0.2-debug.apk` on the phone and verify:
 
 - Chart drawing works with touch.
 - Keyboard stays below the AI composer.
@@ -143,6 +172,10 @@ The chart action is overridden to match the composite bias when they disagree. T
 
 Implemented: horizontal line, trendline, zone, undo, clear, persistence. Not implemented: Fibonacci, ray, measure tool, text labels, cloud sync.
 
+### 10. Client-side gating
+
+The AI Pro / Desk Pro gate is enforced in the app bundle and local plan state. A determined user could bypass it. Move entitlement checks to the API before relying on this for revenue, especially for the WebSocket/data-heavy endpoints.
+
 ## Readiness
 
 | Area | Status |
@@ -151,6 +184,8 @@ Implemented: horizontal line, trendline, zone, undo, clear, persistence. Not imp
 | Chart + drawings | Ready |
 | AI chat memory | Ready |
 | AI chart read | Ready |
+| Market redesign | Ready |
+| Locked desks + subscribe popup | Ready (client-side) |
 | CVD / Macro / Strategy / ULIS | Ready |
 | Backend | Live on Railway |
 | Play listing copy | Ready |
@@ -164,7 +199,7 @@ Implemented: horizontal line, trendline, zone, undo, clear, persistence. Not imp
 1. Resolve the Play policy rejection (Path A appeal first, then Path B organization transfer if needed).
 2. Verify `support@quantdeskterminal.com` or switch to a working support address.
 3. Connect Google Play to RevenueCat and create the four subscriptions.
-4. Upload `quant-desk-ai-1.0.1-release.aab` to internal testing.
+4. Upload `quant-desk-ai-1.0.2-release.aab` to internal testing.
 5. Test purchase, restore and cancel with a license-testing account.
 6. Reconnect the phone and complete native QA.
 7. Run closed testing for 12 testers / 14 days, then production with a staged rollout.

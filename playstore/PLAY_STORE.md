@@ -6,7 +6,7 @@ Step-by-step Play Console fields, declarations and data-safety answers: **`plays
 
 - **App name:** Quant Desk AI
 - **Package:** `com.quantdesk.ai`
-- **Version:** 1.0.1 (versionCode 2)
+- **Version:** 1.0.2 (versionCode 3)
 - **Category:** Finance
 - **Pricing:** Free to download, optional subscriptions
 - **Ads:** None
@@ -39,9 +39,9 @@ WHAT YOU GET
 - Every panel prints its source and timestamp. Missing data is reported, not invented.
 
 PLANS
-- Free: 5 AI questions per day and live market snapshots.
-- AI Pro: 100 questions per day, macro trends and deeper CVD context.
-- Desk Pro: 200 questions per day and access to the Quant Desk web research terminal.
+- Free: 5 AI questions per day, AI assistant, chart, market, CVD, alerts and market intel.
+- AI Pro: 100 questions per day, liquidations, funding, positioning, RSI screener, markets, macro and strategy.
+- Desk Pro: 200 questions per day, whales, ULIS and the full Quant Desk web research terminal.
 
 Subscriptions are sold through Google Play. Cancel anytime in Google Play. Prices are shown in the app before purchase.
 
@@ -127,9 +127,9 @@ cd android
 ```
 
 Artifacts:
-- Debug APK: `playstore/quant-desk-ai-1.0.1-debug.apk`
-- Release APK: `playstore/quant-desk-ai-1.0.1-release.apk`
-- Play Store AAB: `playstore/quant-desk-ai-1.0.1-release.aab`
+- Debug APK: `playstore/quant-desk-ai-1.0.2-debug.apk`
+- Release APK: `playstore/quant-desk-ai-1.0.2-release.apk`
+- Play Store AAB: `playstore/quant-desk-ai-1.0.2-release.aab`
 - Android build outputs: `android/app/build/outputs/apk/` and `android/app/build/outputs/bundle/release/`
 
 Capacitor 8 requires **JDK 21**. Set `JAVA_HOME` before building, for example:

@@ -18,6 +18,9 @@ import MobileStrategy from './MobileStrategy';
 import MobileULIS from './MobileULIS';
 import MobileMore from './MobileMore';
 import MobilePlans from './MobilePlans';
+import MobileLockedPage from './MobileLockedPage';
+import MobileSubscribeModal from './MobileSubscribeModal';
+import { PAGE_TIERS, canAccess } from './access';
 import { getCustomerPlan, initBilling, localPlan, restore, type PlanState } from './billing';
 import logoMark from './assets/logo-mark.png';
 
@@ -54,6 +57,8 @@ const MobileApp: React.FC = () => {
   const [seed, setSeed] = useState<string>('');
   const [alertsReturn, setAlertsReturn] = useState<Tab>('ai');
   const [alertCount, setAlertCount] = useState(0);
+  const [subscribeOpen, setSubscribeOpen] = useState(false);
+  const [subscribeContext, setSubscribeContext] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
@@ -128,6 +133,21 @@ const MobileApp: React.FC = () => {
   const morePages: Tab[] = ['more', 'plans', 'liquidations', 'funding', 'positioning', 'screener', 'whales', 'markets', 'intel', 'macro', 'strategy', 'ulis'];
   const navActive = morePages.includes(tab) ? 'more' : tab;
 
+  const gated = (target: Tab, title: string, element: React.ReactNode) => {
+    const tier = PAGE_TIERS[target] || 'free';
+    if (canAccess(tier, plan.tier)) return element;
+    return (
+      <MobileLockedPage
+        title={title}
+        tier={tier}
+        onBack={back}
+        onSubscribe={() => { setSubscribeContext(title); setSubscribeOpen(true); }}
+      >
+        {element}
+      </MobileLockedPage>
+    );
+  };
+
   return (
     <div className="flex h-[var(--app-height,100dvh)] flex-col overflow-hidden bg-[#050505] text-slate-200">
       <header className="shrink-0 border-b border-white/5 px-4 pb-2 pt-[calc(0.75rem+env(safe-area-inset-top))]">
@@ -168,7 +188,7 @@ const MobileApp: React.FC = () => {
               )}
             </button>
             <button
-              onClick={() => setTab('plans')}
+              onClick={() => { setSubscribeContext(undefined); setSubscribeOpen(true); }}
               className={`rounded-full border px-1.5 py-1 font-mono text-[7px] font-bold uppercase tracking-wider ${
                 plan.tier === 'free'
                   ? 'border-white/10 bg-white/5 text-slate-400'
@@ -189,16 +209,16 @@ const MobileApp: React.FC = () => {
         {tab === 'alerts' && <MobileAlerts symbol={symbol} onBack={() => setTab(alertsReturn)} />}
         {tab === 'more' && <MobileMore plan={plan} onRestore={restorePlan} onOpen={t => { if (t === 'alerts') setAlertsReturn('more'); setTab(t); }} />}
         {tab === 'plans' && <MobilePlans plan={plan} onPlan={setPlan} />}
-        {tab === 'liquidations' && <MobileLiquidations symbol={symbol} onBack={back} />}
-        {tab === 'funding' && <MobileFunding symbol={symbol} onBack={back} />}
-        {tab === 'positioning' && <MobilePositioning symbol={symbol} onBack={back} />}
-        {tab === 'screener' && <MobileScreener onBack={back} />}
-        {tab === 'whales' && <MobileWhales onBack={back} />}
-        {tab === 'markets' && <MobileMarkets onBack={back} />}
+        {tab === 'liquidations' && gated('liquidations', 'Liquidations', <MobileLiquidations symbol={symbol} onBack={back} />)}
+        {tab === 'funding' && gated('funding', 'Funding & OI', <MobileFunding symbol={symbol} onBack={back} />)}
+        {tab === 'positioning' && gated('positioning', 'Positioning', <MobilePositioning symbol={symbol} onBack={back} />)}
+        {tab === 'screener' && gated('screener', 'RSI Screener', <MobileScreener onBack={back} />)}
+        {tab === 'whales' && gated('whales', 'Whales', <MobileWhales onBack={back} />)}
+        {tab === 'markets' && gated('markets', 'Markets', <MobileMarkets onBack={back} />)}
         {tab === 'intel' && <MobileIntel symbol={symbol} onBack={back} />}
-        {tab === 'macro' && <MobileMacro onBack={back} onAskAI={askAI} />}
-        {tab === 'strategy' && <MobileStrategy symbol={symbol} onBack={back} onAskAI={askAI} />}
-        {tab === 'ulis' && <MobileULIS symbol={symbol} onBack={back} onAskAI={askAI} />}
+        {tab === 'macro' && gated('macro', 'Macro & FX', <MobileMacro onBack={back} onAskAI={askAI} />)}
+        {tab === 'strategy' && gated('strategy', 'Macro Strategy', <MobileStrategy symbol={symbol} onBack={back} onAskAI={askAI} />)}
+        {tab === 'ulis' && gated('ulis', 'ULIS', <MobileULIS symbol={symbol} onBack={back} onAskAI={askAI} />)}
       </main>
 
       <nav className="shrink-0 border-t border-white/5 bg-[#09090b]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
@@ -223,6 +243,14 @@ const MobileApp: React.FC = () => {
           ))}
         </div>
       </nav>
+
+      <MobileSubscribeModal
+        open={subscribeOpen}
+        plan={plan}
+        context={subscribeContext}
+        onClose={() => setSubscribeOpen(false)}
+        onPlans={() => { setSubscribeOpen(false); setTab('plans'); }}
+      />
     </div>
   );
 };

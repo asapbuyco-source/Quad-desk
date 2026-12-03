@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import {
   Bell, BrainCircuit, CandlestickChart, CreditCard, ExternalLink, Flame, Gauge, Globe2,
-  Landmark, Layers, Radio, RotateCcw, Search, Sparkles, Thermometer, Users, Wallet,
+  Landmark, Layers, LockKeyhole, Radio, RotateCcw, Search, Sparkles, Thermometer, Users, Wallet,
 } from 'lucide-react';
 import type { PlanState } from './billing';
+import { PAGE_TIERS, canAccess, tierLabel } from './access';
 
 type Target = 'chart' | 'alerts' | 'liquidations' | 'funding' | 'positioning' | 'screener' | 'whales' | 'markets' | 'intel' | 'plans' | 'strategy' | 'macro' | 'ulis';
 
@@ -78,13 +79,22 @@ const MobileMore: React.FC<{
         />
       </div>
       <div className="mt-2 grid grid-cols-2 gap-2">
-        {filtered.map(t => (
-          <button key={t.id} onClick={() => onOpen(t.id)} className="flex flex-col items-start rounded-2xl border border-white/5 bg-white/[0.03] p-3 text-left active:bg-white/[0.06]">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-accent/10 text-brand-accent">{t.icon}</span>
-            <span className="mt-2 text-[11px] font-bold text-white">{t.label}</span>
-            <span className="mt-0.5 text-[9px] leading-tight text-slate-500">{t.desc}</span>
-          </button>
-        ))}
+        {filtered.map(t => {
+          const tier = PAGE_TIERS[t.id] || 'free';
+          const locked = !canAccess(tier, plan.tier);
+          return (
+            <button key={t.id} onClick={() => onOpen(t.id)} className="relative flex flex-col items-start rounded-2xl border border-white/5 bg-white/[0.03] p-3 text-left active:bg-white/[0.06]">
+              {locked && (
+                <span className="absolute right-2 top-2 flex items-center gap-0.5 rounded-full border border-amber-400/20 bg-amber-400/10 px-1.5 py-0.5 font-mono text-[7px] font-bold text-amber-300">
+                  <LockKeyhole size={7} /> {tierLabel(tier)}
+                </span>
+              )}
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-accent/10 text-brand-accent">{t.icon}</span>
+              <span className="mt-2 text-[11px] font-bold text-white">{t.label}</span>
+              <span className="mt-0.5 text-[9px] leading-tight text-slate-500">{t.desc}</span>
+            </button>
+          );
+        })}
         {!filtered.length && (
           <div className="col-span-2 rounded-xl border border-dashed border-white/10 px-3 py-6 text-center text-[10px] text-slate-500">
             No desk matches “{q}”.
@@ -106,7 +116,7 @@ const MobileMore: React.FC<{
       <p className="mt-4 text-center font-mono text-[8px] leading-relaxed text-slate-500">
         Data only. No trading, custody or investment advice. Crypto derivatives are high risk.
       </p>
-      <div className="mt-3 text-center font-mono text-[8px] text-slate-600">Version 1.0.1 · com.quantdesk.ai</div>
+      <div className="mt-3 text-center font-mono text-[8px] text-slate-600">Version 1.0.2 · com.quantdesk.ai</div>
     </div>
   );
 };
