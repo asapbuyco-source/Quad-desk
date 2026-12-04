@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Check, CreditCard, Crown, Loader2, RotateCcw, Sparkles } from 'lucide-react';
 import {
   PLAY_PRODUCTS,
@@ -44,10 +44,15 @@ const MobilePlans: React.FC<Props> = ({ plan, onPlan }) => {
   const [offering, setOffering] = useState<any>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     getOfferings().then(setOffering);
   }, []);
+
+  useEffect(() => {
+    if (message) scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [message]);
 
   const productId = (tier: 'ai' | 'desk') =>
     tier === 'ai'
@@ -102,7 +107,7 @@ const MobilePlans: React.FC<Props> = ({ plan, onPlan }) => {
   const current = (tier: 'free' | 'ai' | 'desk') => plan.tier === tier;
 
   return (
-    <div className="h-full overflow-y-auto px-4 pb-6">
+    <div ref={scrollRef} className="h-full overflow-y-auto px-4 pb-6">
       <div className="py-3 text-center">
         <div className="flex items-center justify-center gap-2 text-brand-accent">
           <Sparkles size={14} />

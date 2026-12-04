@@ -16,7 +16,7 @@ Date: 2026-12-04
 | Debug APK | `playstore/quant-desk-ai-1.0.3-debug.apk` (14.34 MB) |
 | Upload key | `android/keystore/quantdesk-upload.jks` |
 | Certificate SHA-256 | `c0b415b00d6f342612a5dc72bef95bf93a14b161efe76d9e7f0a2f23855e0a96` |
-| AAB SHA-256 | `4E3D77013D3A612FEB701196C37B2DCEAE2605A0676FF1A49EBDCE5CF8F392C7` |
+| AAB SHA-256 | `9FF3537FAF2DAFC74A0039B04B57926C19E185141A9F8AD40510148F421DDE35` |
 
 The version was bumped to **1.0.3 (4)** because 1.0.0 (1), 1.0.1 (2) and 1.0.2 (3) already existed.
 
@@ -152,7 +152,23 @@ The gating is client-side for now. Server-side enforcement should be added when 
 - Analyze returned SHORT 68–78% with S1/S2/R1/R2, entry, stop and target.
 - AI chat returned SHORT 65% with entry, invalidation, target and risk.
 - Chat history restored after reload.
-- Desktop Chrome emulation used because the physical phone disconnected during the build. **Native device verification is still pending.**
+
+## Verified on the physical Pixel 6 Pro (1080×2340)
+
+- Installed the signed 1.0.3 release APK over a clean uninstall.
+- Onboarding renders, advances through all four screens and starts the free desk.
+- AI desk loads live data, shows the 5/5 daily counter, starter prompts and saved-memory note.
+- Chart renders 300 candles, signals, drawing toolbar, 2/2 Free AI-read counter and the Risk button.
+- Risk popup opens from the chart with account, risk %, leverage, entry/stop/target and R/R.
+- Full risk page opens from the popup and loads live ATR, funding, long/short and 24h liquidations.
+- More hub shows the new grid icon, Settings and Risk cards, and tier lock badges.
+- Settings shows plan, notification permission, local data controls and API status `operational`.
+- Subscribe bottom sheet opens from the header plan pill; Plans opens from its CTA.
+- Tapping Subscribe reaches RevenueCat and returns the expected `PRODUCT_NOT_FOUND` because Play subscriptions do not exist yet. No crash.
+- No `FATAL EXCEPTION` in logcat during the pass.
+- The device disconnected midway through the final purchase-error check; that last UI state was verified in Chrome instead.
+
+The Play screenshots in `playstore/screenshots/` were captured from the production mobile build at 1080×1920 (360×640 @3x).
 
 ## Findings and risks
 

@@ -55,7 +55,7 @@ const MobileRisk: React.FC<Props> = ({ symbol, onBack, onAskAI }) => {
   return (
     <MobilePage
       title="Risk management"
-      subtitle={`${symbol.replace('USDT', '')} · position size, stop and liquidation`}
+      subtitle={`${symbol.replace('USDT', '')} · size, stop and liquidation`}
       onBack={onBack}
       onRefresh={load}
       loading={loading}
