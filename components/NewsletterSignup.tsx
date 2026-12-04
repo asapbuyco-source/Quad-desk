@@ -28,7 +28,9 @@ const NewsletterSignup: React.FC<Props> = ({ compact = false, source = 'landing'
         timeoutMs: 30000,
       });
       const data: any = await res.json().catch(() => ({}));
-      if (res.ok) {
+      if (data?.disabled) {
+        setMsg({ ok: false, text: 'Newsletter delivery is not configured on this deployment yet.' });
+      } else if (res.ok) {
         trackEvent('newsletter_signup', { source, already: !!data.already });
         setMsg({ ok: true, text: data.already ? 'You are already on the list.' : 'You are on the list. Check your inbox.' });
         setEmail('');

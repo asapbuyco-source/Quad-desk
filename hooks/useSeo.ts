@@ -45,6 +45,10 @@ const SEO: Record<string, { title: string; description: string }> = {
     title: 'Guide — how to use the terminal | Quant Desk',
     description: 'How to read order flow, funding, open interest and price impact in the terminal.',
   },
+  contact: {
+    title: 'Contact & support — Quant Desk',
+    description: 'Contact Quant Desk about account, billing, API access or data questions. Usually answered within one business day.',
+  },
   default: {
     title: 'Quant Desk — Crypto Order Flow, Liquidity & Derivatives Terminal',
     description: 'Live order flow, cross-venue funding and open interest, price-impact diagnostics and macro context. Core data free forever.',

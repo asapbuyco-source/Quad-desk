@@ -55,6 +55,7 @@ const SettingsView: React.FC = () => {
   const config = useStore(s => s.config);
   const setSymbol = useStore(s => s.setSymbol);
   const setInterval = useStore(s => s.setInterval);
+  const setActiveTab = useStore(s => s.setActiveTab);
 
   const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
   const [diag, setDiag] = useState<{ ok: boolean; ms: number; buffered?: number; at: string } | null>(null);
@@ -221,6 +222,10 @@ const SettingsView: React.FC = () => {
                 {l.label}
               </a>
             ))}
+            <button type="button" onClick={() => setActiveTab('contact')}
+              className="rounded-lg border border-brand-accent/30 bg-brand-accent/10 px-2.5 py-1.5 text-brand-accent hover:bg-brand-accent/20">
+              Contact us
+            </button>
           </div>
           <div className="mt-3 flex items-center gap-1.5 text-[10px] text-slate-600">
             <ShieldCheck size={11} /> Client-side preferences only · nothing leaves this device

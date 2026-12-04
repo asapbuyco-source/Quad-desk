@@ -88,6 +88,7 @@ export const FREE_TABS = new Set([
   'intel',
   'guide',
   'pricing',
+  'contact',
   'settings',
   // Derivatives core — free so users build a daily habit.
   'positioning',

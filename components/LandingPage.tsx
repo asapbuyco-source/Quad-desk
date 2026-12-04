@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion as m, AnimatePresence, useScroll, useTransform } from 'framer-motion';
 import { Hexagon, Activity, ArrowRight, Terminal, Shield, Globe, Zap, Check } from 'lucide-react';
-import { upgradeHref, PLAN_FEATURES, PRICING, ANNUAL_CHECKOUT_AVAILABLE } from '../utils/entitlements';
+import { PLAN_FEATURES, PRICING, ANNUAL_CHECKOUT_AVAILABLE } from '../utils/entitlements';
 import NewsletterSignup from './NewsletterSignup';
 import { trackEvent } from '../utils/track';
 import AdSlot from './AdSlot';
@@ -485,9 +485,6 @@ const LandingPage: React.FC<LandingPageProps> = ({ onEnter }) => {
                                     : tier === 'pro' ? f.pro && !f.starter
                                     : f.team && !f.pro);
                             const featured = tier === 'pro';
-                            const href = tier === 'free' || tier === 'team'
-                                ? (tier === 'team' ? '/contact?topic=institutional' : '')
-                                : upgradeHref({}, tier);
                             const prev = tier === 'starter' ? 'Free' : tier === 'pro' ? 'Starter' : 'Pro';
                             return (
                                 <div key={tier} className={`fintech-card p-5 flex flex-col relative ${featured ? 'border-brand-accent/40' : ''}`}>
@@ -519,17 +516,23 @@ const LandingPage: React.FC<LandingPageProps> = ({ onEnter }) => {
                                             </li>
                                         ))}
                                     </ul>
-                                    <a
-                                        href={href || '#'}
-                                        onClick={(e) => { if (!href) { e.preventDefault(); handleEnter(); } }}
-                                        target={href.startsWith('http') ? '_blank' : undefined}
-                                        rel="noopener noreferrer"
+                                    <button
+                                        onClick={() => {
+                                            trackEvent('pricing_card_click', { tier });
+                                            if (tier === 'free') {
+                                                handleEnter();
+                                                return;
+                                            }
+                                            window.dispatchEvent(new CustomEvent('qd-upgrade', {
+                                                detail: { tier, source: 'landing-pricing' },
+                                            }));
+                                        }}
                                         className={`mt-4 w-full rounded-xl py-2.5 text-center text-sm font-bold ${featured
                                             ? 'bg-brand-accent text-white hover:bg-brand-accent/90'
                                             : 'border border-white/15 text-white hover:bg-white/5'}`}
                                     >
                                         {tier === 'free' ? 'Get started free' : tier === 'team' ? 'Talk to us' : `Choose ${p.name}`}
-                                    </a>
+                                    </button>
                                 </div>
                             );
                         })}

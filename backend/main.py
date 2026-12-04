@@ -2931,6 +2931,20 @@ class ContactRequest(BaseModel):
 _contact_hits: Dict[str, list] = defaultdict(list)
 
 
+@app.get("/email/status")
+async def email_status():
+    """Expose whether transactional email is configured, without secrets."""
+    key = bool(os.getenv("RESEND_API_KEY", ""))
+    audience = bool(os.getenv("RESEND_AUDIENCE_ID", ""))
+    from_addr = os.getenv("CONTACT_FROM", "Quant Desk <support@quantdeskterminal.com>")
+    return {
+        "configured": key,
+        "newsletter": key and audience,
+        "contact_to": os.getenv("CONTACT_TO", "support@quantdeskterminal.com"),
+        "from": from_addr,
+    }
+
+
 @app.post("/contact")
 async def contact(req: ContactRequest, request: Request):
     """Send a support message via Resend. No data is stored."""

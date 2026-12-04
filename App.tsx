@@ -14,6 +14,7 @@ import CommandPalette from './components/CommandPalette';
 import AIAssistant from './components/AIAssistant';
 import { Analytics } from '@vercel/analytics/react';
 import ConsentBanner from './components/ConsentBanner';
+import UpgradeModal from './components/UpgradeModal';
 
 // ── Route-level code splitting ───────────────────────────────────────────────
 // The shell + Desk load eagerly; every other tab is fetched on first visit so
@@ -48,6 +49,7 @@ const CoinPage = React.lazy(() => import('./components/CoinPage'));
 const AIWorkspace = React.lazy(() => import('./components/AIWorkspace'));
 const OrderFlowPage = React.lazy(() => import('./components/OrderFlowPage'));
 const PricingPage = React.lazy(() => import('./components/PricingPage'));
+const ContactPage = React.lazy(() => import('./components/ContactPage'));
 import type { CandleData, RecentTrade, PeriodType, OrderBookLevel } from './types';
 import { AnimatePresence, motion as m } from 'framer-motion';
 import { Loader2, Lock, Sparkles } from 'lucide-react';
@@ -478,14 +480,22 @@ const App: React.FC = () => {
                                                     )}
 
                                                     <button
-                                                        onClick={() => setActiveTab('pricing')}
+                                                        onClick={() => window.dispatchEvent(new CustomEvent('qd-upgrade', {
+                                                            detail: { tier: isStarterTab(ui.activeTab) ? 'starter' : 'pro', source: 'locked-desk' },
+                                                        }))}
                                                         className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-brand-accent px-4 py-2.5 text-xs font-bold text-white hover:bg-brand-accent/90"
                                                     >
                                                         <Sparkles size={14} /> Unlock with {isStarterTab(ui.activeTab) ? 'Starter' : 'Pro'}
                                                     </button>
                                                     <button
-                                                        onClick={() => setActiveTab('dashboard')}
+                                                        onClick={() => setActiveTab('pricing')}
                                                         className="mt-2 text-[10px] text-slate-500 hover:text-slate-300"
+                                                    >
+                                                        Compare every plan
+                                                    </button>
+                                                    <button
+                                                        onClick={() => setActiveTab('dashboard')}
+                                                        className="mt-2 block w-full text-[10px] text-slate-600 hover:text-slate-300"
                                                     >
                                                         Back to the free desk
                                                     </button>
@@ -526,6 +536,7 @@ const App: React.FC = () => {
                                 {ui.activeTab === 'guide' && <GuideView />}
                                 {ui.activeTab === 'ulis' && <ULISView />}
                                 {ui.activeTab === 'pricing' && <PricingPage />}
+                                {ui.activeTab === 'contact' && <ContactPage />}
                                 </>
                                 )}
                                 </Suspense>
@@ -538,6 +549,7 @@ const App: React.FC = () => {
             <TrialBanner />
             <PriceAlertWatcher />
             <CommandPalette />
+            <UpgradeModal />
             {ui.hasEntered && <AIAssistant />}
             <Analytics />
             <ConsentBanner />

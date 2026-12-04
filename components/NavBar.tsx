@@ -73,6 +73,7 @@ const NAV_GROUPS: NavGroup[] = [
     title: 'System',
     items: [
       { id: 'pricing', icon: CreditCard, label: 'Plans & Billing', hint: 'Subscription, upgrade, invoices' },
+      { id: 'contact', icon: Mail, label: 'Contact us', hint: 'Support, billing, data and API questions' },
       { id: 'admin-users', icon: Users, label: 'Users', hint: 'Grant / revoke Pro access' },
       { id: 'newsletter', icon: Mail, label: 'Newsletter', hint: 'Send market notes and promos' },
       { id: 'guide', icon: BookOpen, label: 'Guide', hint: 'How to use' },
@@ -148,7 +149,12 @@ const NavBar: React.FC<NavBarProps> = ({ activeTab, setActiveTab }) => {
         {PAYWALL_ENABLED && auth.plan !== 'pro' && auth.plan !== 'team' && !admin && (
           <div className="shrink-0 px-2 pb-3">
             <button
-              onClick={() => go('pricing')}
+              onClick={() => {
+                window.dispatchEvent(new CustomEvent('qd-upgrade', {
+                  detail: { tier: auth.plan === 'starter' ? 'pro' : 'starter', source: 'sidebar' },
+                }));
+                setSheetOpen(false);
+              }}
               className="w-full rounded-xl border border-brand-accent/30 bg-brand-accent/10 p-3 text-left transition-colors hover:bg-brand-accent/15"
             >
               <div className="flex items-center justify-between">

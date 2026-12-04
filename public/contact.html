@@ -126,6 +126,7 @@
         body: JSON.stringify(payload),
       });
       const data = await res.json().catch(() => ({}));
+      if (res.status === 503) throw new Error('Email delivery is not configured yet. Write to support@quantdeskterminal.com.');
       if (!res.ok) throw new Error(data.error || 'Could not send the message.');
       statusEl.className = 'status ok';
       statusEl.textContent = 'Message sent. We will reply by email.';

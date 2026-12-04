@@ -205,7 +205,11 @@ const Header: React.FC = () => {
 
                     {/* Upgrade (free users) */}
                     {showUpgrade && (
-                        <button onClick={() => setActiveTab('pricing')} title="Upgrade to Pro"
+                        <button
+                            onClick={() => window.dispatchEvent(new CustomEvent('qd-upgrade', {
+                                detail: { tier: plan === 'starter' ? 'pro' : 'starter', source: 'header' },
+                            }))}
+                            title="Upgrade"
                             className="hidden sm:flex items-center gap-1.5 rounded-full bg-brand-accent px-3 py-1.5 text-[11px] font-bold text-white hover:bg-brand-accent/90 transition-colors">
                             <Sparkles size={12} /> Upgrade
                         </button>

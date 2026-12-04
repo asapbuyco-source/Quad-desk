@@ -9,7 +9,7 @@ const TABS = [
   ['funding', 'Funding & OI'], ['order-flow', 'Order Flow'], ['depth', 'Depth'],
   ['liquidity', 'Liquidity'], ['bias', 'Bias Matrix'], ['regime', 'Regime'],
   ['macro', 'Macro & FX'], ['intel', 'Intel'], ['analytics', 'Analytics'],
-  ['pricing', 'Plans & Billing'], ['settings', 'Settings'], ['guide', 'Guide'],
+  ['pricing', 'Plans & Billing'], ['contact', 'Contact us'], ['settings', 'Settings'], ['guide', 'Guide'],
 ] as const;
 
 const SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'DOGEUSDT', 'LINKUSDT'];
