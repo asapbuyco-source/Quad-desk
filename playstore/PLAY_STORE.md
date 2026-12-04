@@ -6,7 +6,7 @@ Step-by-step Play Console fields, declarations and data-safety answers: **`plays
 
 - **App name:** Quant Desk AI
 - **Package:** `com.quantdesk.ai`
-- **Version:** 1.0.2 (versionCode 3)
+- **Version:** 1.0.3 (versionCode 4)
 - **Category:** Finance
 - **Pricing:** Free to download, optional subscriptions
 - **Ads:** None
@@ -34,6 +34,8 @@ WHAT YOU GET
 - Chart drawing tools: trendlines, horizontal levels and zones, saved on the device.
 - AI chart read: long/short/wait, confidence, entry, invalidation, support and resistance.
 - Local AI memory: your recent conversation is saved on the device.
+- Risk management: position size, max loss, stop distance, leverage and estimated liquidation.
+- Onboarding and Settings: notifications, local data controls and API status.
 - Funding, open interest and liquidation context.
 - Price alerts from the header bell, with local Android notifications.
 - Every panel prints its source and timestamp. Missing data is reported, not invented.
@@ -56,7 +58,7 @@ Terms: https://quantdeskterminal.com/terms
 
 - `playstore/icon-512.png` — 512×512 app icon.
 - `playstore/feature-graphic.png` — 1024×500 feature graphic.
-- `playstore/screenshots/` — 01-ai-assistant, 02-chart, 03-live-market, 04-cvd, 05-more-desks, 06-strategy, 07-ulis, 08-plans (1080×1920).
+- `playstore/screenshots/` — 01-onboarding, 02-ai-assistant, 03-chart, 04-live-market, 05-cvd, 06-risk-management, 07-settings, 08-plans (1080×1920).
 - Android launcher icons and splash are generated in `android/app/src/main/res/`.
 
 ## Data safety answers
@@ -127,9 +129,9 @@ cd android
 ```
 
 Artifacts:
-- Debug APK: `playstore/quant-desk-ai-1.0.2-debug.apk`
-- Release APK: `playstore/quant-desk-ai-1.0.2-release.apk`
-- Play Store AAB: `playstore/quant-desk-ai-1.0.2-release.aab`
+- Debug APK: `playstore/quant-desk-ai-1.0.3-debug.apk`
+- Release APK: `playstore/quant-desk-ai-1.0.3-release.apk`
+- Play Store AAB: `playstore/quant-desk-ai-1.0.3-release.aab`
 - Android build outputs: `android/app/build/outputs/apk/` and `android/app/build/outputs/bundle/release/`
 
 Capacitor 8 requires **JDK 21**. Set `JAVA_HOME` before building, for example:

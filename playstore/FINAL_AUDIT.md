@@ -1,23 +1,24 @@
-# Final audit — Quant Desk AI 1.0.2 (versionCode 3)
+# Final audit — Quant Desk AI 1.0.3 (versionCode 4)
 
-Date: 2026-12-02
+Date: 2026-12-04
 
 ## Build
 
 | Item | Value |
 |---|---|
 | Package | `com.quantdesk.ai` |
-| Version | 1.0.2 |
-| versionCode | 3 |
+| Version | 1.0.3 |
+| versionCode | 4 |
 | Min SDK | 24 |
 | Target SDK | 36 |
-| AAB | `playstore/quant-desk-ai-1.0.2-release.aab` (10.10 MB) |
-| Release APK | `playstore/quant-desk-ai-1.0.2-release.apk` (10.35 MB) |
-| Debug APK | `playstore/quant-desk-ai-1.0.2-debug.apk` (14.32 MB) |
+| AAB | `playstore/quant-desk-ai-1.0.3-release.aab` (10.12 MB) |
+| Release APK | `playstore/quant-desk-ai-1.0.3-release.apk` (10.37 MB) |
+| Debug APK | `playstore/quant-desk-ai-1.0.3-debug.apk` (14.34 MB) |
 | Upload key | `android/keystore/quantdesk-upload.jks` |
 | Certificate SHA-256 | `c0b415b00d6f342612a5dc72bef95bf93a14b161efe76d9e7f0a2f23855e0a96` |
+| AAB SHA-256 | `4E3D77013D3A612FEB701196C37B2DCEAE2605A0676FF1A49EBDCE5CF8F392C7` |
 
-The version was bumped from 1.0.0 (1) to **1.0.2 (3)** because the rejected 1.0.0 upload already uses versionCode 1.
+The version was bumped to **1.0.3 (4)** because 1.0.0 (1), 1.0.1 (2) and 1.0.2 (3) already existed.
 
 Verified:
 
@@ -31,7 +32,7 @@ Verified:
 A copy of the AAB is at:
 
 ```text
-C:\Users\pc\Downloads\quant-desk-ai-1.0.2-release.aab
+C:\Users\pc\Downloads\quant-desk-ai-1.0.3-release.aab
 ```
 
 ## What was implemented
@@ -99,6 +100,35 @@ Locked pages:
 
 The gating is client-side for now. Server-side enforcement should be added when entitlements are moved behind the API.
 
+### Onboarding and settings
+
+- Four-screen onboarding: AI desk, chart tools, risk and plans.
+- Stored in `qdm.onboarded.v1`; skip or start free.
+- Settings page: plan, notification permission, clear chat memory, clear drawings, clear market cache, reset onboarding, API status, version and legal links.
+
+### Risk management
+
+- Full page in More and a Risk popup from the chart.
+- Inputs: account, risk %, leverage, entry, stop, target.
+- Outputs: max loss, position size, notional, margin, R:R, stop distance, estimated long/short liquidation.
+- Risk checks for high risk %, high leverage, tight stops, low R:R and stops beyond liquidation.
+- Market context: 1h ATR, funding, long/short, 24h liquidations.
+- Uses the AI entry/stop when opened from an AI chart read.
+
+### Analyze rate limits
+
+- Free: 2 AI chart reads/day.
+- AI Pro: 10/day.
+- Desk Pro: 30/day.
+- Counter resets daily and is stored on the device.
+- Limit state shows the remaining count, a disabled Analyze button and an Upgrade action.
+
+### Faster page opening
+
+- Secondary desks are lazy-loaded chunks.
+- CVD, Plans, Settings and Risk are prefetched after launch.
+- Header and bottom navigation stay visible while a page chunk loads.
+
 ### Backend
 
 - Railway service in Amsterdam.
@@ -109,6 +139,14 @@ The gating is client-side for now. Server-side enforcement should be added when 
 
 ## Verified in the browser at 360×640
 
+- Onboarding appears on first launch, advances through four screens and starts the app.
+- Settings page shows plan, notification permission, data controls, API status and legal links.
+- Risk page calculates position size, max loss, R:R, stop distance and liquidation with live market context.
+- Risk popup opens from the chart and carries the AI entry/stop when available.
+- Locked AI Pro page shows a blurred live preview and subscribe card; subscribe opens the plan popup.
+- Free Analyze limit shows `2/2` reached, disables Analyze and offers Upgrade.
+- Paid plan unlocks the page and the Analyze limit updates with the tier.
+- Market redesign renders icons, venue rows, buyer/seller control and macro cards.
 - Chart drawing: horizontal line, trendline, zone, undo and clear.
 - Drawings persisted after reload.
 - Analyze returned SHORT 68–78% with S1/S2/R1/R2, entry, stop and target.
@@ -139,7 +177,7 @@ RevenueCat project, app, entitlements, products, offering and packages are built
 
 ### 4. Native QA
 
-The final APK/AAB is built, but the physical phone was disconnected. Install `quant-desk-ai-1.0.2-debug.apk` on the phone and verify:
+The final APK/AAB is built, but the physical phone was disconnected. Install `quant-desk-ai-1.0.3-debug.apk` on the phone and verify:
 
 - Chart drawing works with touch.
 - Keyboard stays below the AI composer.
@@ -185,6 +223,11 @@ The AI Pro / Desk Pro gate is enforced in the app bundle and local plan state. A
 | AI chat memory | Ready |
 | AI chart read | Ready |
 | Market redesign | Ready |
+| Onboarding | Ready |
+| Settings | Ready |
+| Risk page + popup | Ready |
+| Analyze rate limits | Ready (client-side) |
+| Faster page opening | Ready (lazy chunks + prefetch) |
 | Locked desks + subscribe popup | Ready (client-side) |
 | CVD / Macro / Strategy / ULIS | Ready |
 | Backend | Live on Railway |
@@ -199,7 +242,7 @@ The AI Pro / Desk Pro gate is enforced in the app bundle and local plan state. A
 1. Resolve the Play policy rejection (Path A appeal first, then Path B organization transfer if needed).
 2. Verify `support@quantdeskterminal.com` or switch to a working support address.
 3. Connect Google Play to RevenueCat and create the four subscriptions.
-4. Upload `quant-desk-ai-1.0.2-release.aab` to internal testing.
+4. Upload `quant-desk-ai-1.0.3-release.aab` to internal testing.
 5. Test purchase, restore and cancel with a license-testing account.
 6. Reconnect the phone and complete native QA.
 7. Run closed testing for 12 testers / 14 days, then production with a staged rollout.

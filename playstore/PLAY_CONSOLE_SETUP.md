@@ -3,8 +3,8 @@
 This is the exact information to enter when creating the app and publishing it. It is written for the current build:
 
 - Package: **`com.quantdesk.ai`**
-- Version: **1.0.2 (versionCode 3)**
-- Upload bundle: `playstore/quant-desk-ai-1.0.2-release.aab`
+- Version: **1.0.3 (versionCode 4)**
+- Upload bundle: `playstore/quant-desk-ai-1.0.3-release.aab`
 - Upload key: `android/keystore/quantdesk-upload.jks` (credentials in `android/keystore.properties`, both gitignored)
 
 Play Store uses the **AAB** for production. The APK is only for sideloading and local testing.
@@ -83,6 +83,8 @@ WHAT YOU GET
 - Chart drawing tools: trendlines, horizontal levels and zones, saved on the device.
 - AI chart read: long/short/wait, confidence, entry, invalidation, support and resistance.
 - Local AI memory: your recent conversation is saved on the device.
+- Risk management: position size, max loss, stop distance, leverage and estimated liquidation.
+- Onboarding and Settings: notifications, local data controls and API status.
 - Funding, open interest and liquidation context.
 - Price alerts from the header bell, with local Android notifications.
 - Every panel prints its source and timestamp. Missing data is reported, not invented.
@@ -108,7 +110,7 @@ Terms: https://quantdeskterminal.com/terms
 |---|---|---|
 | App icon | `playstore/icon-512.png` | 512×512 PNG |
 | Feature graphic | `playstore/feature-graphic.png` | 1024×500 PNG |
-| Phone screenshots | `playstore/screenshots/01-ai-assistant.png` … `08-plans.png` | 8 × 1080×1920 |
+| Phone screenshots | `playstore/screenshots/01-onboarding.png` … `08-plans.png` | 8 × 1080×1920 |
 
 Screenshots in order:
 
@@ -309,7 +311,7 @@ Manual alternative: Play Console → Monetize with Play → Products → Subscri
 ### Internal testing (first)
 
 1. Testing → Internal testing → Create new release.
-2. Upload `playstore/quant-desk-ai-1.0.2-release.aab`.
+2. Upload `playstore/quant-desk-ai-1.0.3-release.aab`.
 3. Add your Google account as a tester.
 4. Install from the Play link.
 5. Test subscribe, restore, cancel and manage subscription.
@@ -334,9 +336,9 @@ Release notes are in `playstore/RELEASE_NOTES.md`.
 
 | Field | Value |
 |---|---|
-| Artifact | `playstore/quant-desk-ai-1.0.2-release.aab` |
-| versionCode | `3` |
-| versionName | `1.0.2` |
+| Artifact | `playstore/quant-desk-ai-1.0.3-release.aab` |
+| versionCode | `4` |
+| versionName | `1.0.3` |
 | Package | `com.quantdesk.ai` |
 | Min SDK | 24 |
 | Target SDK | 36 |

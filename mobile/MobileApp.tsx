@@ -1,33 +1,37 @@
-import React, { useEffect, useState } from 'react';
-import { Activity, BarChart2, Bell, CandlestickChart, Sparkles, User } from 'lucide-react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
+import { Activity, BarChart2, Bell, CandlestickChart, LayoutGrid, Loader2, Sparkles } from 'lucide-react';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import MobileChat from './MobileChat';
 import MobileChart from './MobileChart';
 import MobileMarket from './MobileMarket';
-import MobileAlerts from './MobileAlerts';
-import MobileCVD from './MobileCVD';
-import MobileLiquidations from './MobileLiquidations';
-import MobileFunding from './MobileFunding';
-import MobilePositioning from './MobilePositioning';
-import MobileScreener from './MobileScreener';
-import MobileWhales from './MobileWhales';
-import MobileMarkets from './MobileMarkets';
-import MobileIntel from './MobileIntel';
-import MobileMacro from './MobileMacro';
-import MobileStrategy from './MobileStrategy';
-import MobileULIS from './MobileULIS';
 import MobileMore from './MobileMore';
-import MobilePlans from './MobilePlans';
 import MobileLockedPage from './MobileLockedPage';
 import MobileSubscribeModal from './MobileSubscribeModal';
+import MobileOnboarding from './MobileOnboarding';
 import { PAGE_TIERS, canAccess } from './access';
 import { getCustomerPlan, initBilling, localPlan, restore, type PlanState } from './billing';
 import logoMark from './assets/logo-mark.png';
 
+const MobileAlerts = lazy(() => import('./MobileAlerts'));
+const MobileCVD = lazy(() => import('./MobileCVD'));
+const MobileLiquidations = lazy(() => import('./MobileLiquidations'));
+const MobileFunding = lazy(() => import('./MobileFunding'));
+const MobilePositioning = lazy(() => import('./MobilePositioning'));
+const MobileScreener = lazy(() => import('./MobileScreener'));
+const MobileWhales = lazy(() => import('./MobileWhales'));
+const MobileMarkets = lazy(() => import('./MobileMarkets'));
+const MobileIntel = lazy(() => import('./MobileIntel'));
+const MobileMacro = lazy(() => import('./MobileMacro'));
+const MobileStrategy = lazy(() => import('./MobileStrategy'));
+const MobileULIS = lazy(() => import('./MobileULIS'));
+const MobilePlans = lazy(() => import('./MobilePlans'));
+const MobileSettings = lazy(() => import('./MobileSettings'));
+const MobileRisk = lazy(() => import('./MobileRisk'));
+
 type Tab =
   | 'ai' | 'chart' | 'market' | 'cvd' | 'alerts' | 'more' | 'plans'
   | 'liquidations' | 'funding' | 'positioning' | 'screener' | 'whales' | 'markets' | 'intel'
-  | 'macro' | 'strategy' | 'ulis';
+  | 'macro' | 'strategy' | 'ulis' | 'risk' | 'settings';
 
 const SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'DOGEUSDT'];
 
@@ -50,6 +54,8 @@ const MobileApp: React.FC = () => {
     shot === 'macro' ? 'macro' :
     shot === 'strategy' ? 'strategy' :
     shot === 'ulis' ? 'ulis' :
+    shot === 'risk' ? 'risk' :
+    shot === 'settings' ? 'settings' :
     shot === 'more' ? 'more' : 'ai';
   const [tab, setTab] = useState<Tab>(initialTab);
   const [symbol, setSymbol] = useState('BTCUSDT');
@@ -59,6 +65,9 @@ const MobileApp: React.FC = () => {
   const [alertCount, setAlertCount] = useState(0);
   const [subscribeOpen, setSubscribeOpen] = useState(false);
   const [subscribeContext, setSubscribeContext] = useState<string | undefined>(undefined);
+  const [onboarded, setOnboarded] = useState(() => {
+    try { return localStorage.getItem('qdm.onboarded.v1') === '1'; } catch { return true; }
+  });
 
   useEffect(() => {
     StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
@@ -81,6 +90,16 @@ const MobileApp: React.FC = () => {
       vv?.removeEventListener('scroll', apply);
       window.removeEventListener('resize', apply);
     };
+  }, []);
+
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      import('./MobileCVD').catch(() => {});
+      import('./MobilePlans').catch(() => {});
+      import('./MobileSettings').catch(() => {});
+      import('./MobileRisk').catch(() => {});
+    }, 1500);
+    return () => window.clearTimeout(id);
   }, []);
 
   useEffect(() => {
@@ -130,8 +149,14 @@ const MobileApp: React.FC = () => {
   };
 
   const back = () => setTab('more');
-  const morePages: Tab[] = ['more', 'plans', 'liquidations', 'funding', 'positioning', 'screener', 'whales', 'markets', 'intel', 'macro', 'strategy', 'ulis'];
+  const morePages: Tab[] = ['more', 'plans', 'liquidations', 'funding', 'positioning', 'screener', 'whales', 'markets', 'intel', 'macro', 'strategy', 'ulis', 'risk', 'settings'];
   const navActive = morePages.includes(tab) ? 'more' : tab;
+
+  const finishOnboarding = (goPlans = false) => {
+    try { localStorage.setItem('qdm.onboarded.v1', '1'); } catch { /* ignore */ }
+    setOnboarded(true);
+    if (goPlans) setTab('plans');
+  };
 
   const gated = (target: Tab, title: string, element: React.ReactNode) => {
     const tier = PAGE_TIERS[target] || 'free';
@@ -147,6 +172,10 @@ const MobileApp: React.FC = () => {
       </MobileLockedPage>
     );
   };
+
+  if (!onboarded) {
+    return <MobileOnboarding onDone={() => finishOnboarding(false)} onPlans={() => finishOnboarding(true)} />;
+  }
 
   return (
     <div className="flex h-[var(--app-height,100dvh)] flex-col overflow-hidden bg-[#050505] text-slate-200">
@@ -202,23 +231,38 @@ const MobileApp: React.FC = () => {
       </header>
 
       <main className="min-h-0 flex-1">
-        {tab === 'ai' && <MobileChat symbol={symbol} plan={plan} seed={seed} onUpgrade={() => setTab('plans')} />}
-        {tab === 'chart' && <MobileChart symbol={symbol} onAskAI={askAI} />}
-        {tab === 'market' && <MobileMarket symbol={symbol} />}
-        {tab === 'cvd' && <MobileCVD symbol={symbol} onAskAI={askAI} />}
-        {tab === 'alerts' && <MobileAlerts symbol={symbol} onBack={() => setTab(alertsReturn)} />}
-        {tab === 'more' && <MobileMore plan={plan} onRestore={restorePlan} onOpen={t => { if (t === 'alerts') setAlertsReturn('more'); setTab(t); }} />}
-        {tab === 'plans' && <MobilePlans plan={plan} onPlan={setPlan} />}
-        {tab === 'liquidations' && gated('liquidations', 'Liquidations', <MobileLiquidations symbol={symbol} onBack={back} />)}
-        {tab === 'funding' && gated('funding', 'Funding & OI', <MobileFunding symbol={symbol} onBack={back} />)}
-        {tab === 'positioning' && gated('positioning', 'Positioning', <MobilePositioning symbol={symbol} onBack={back} />)}
-        {tab === 'screener' && gated('screener', 'RSI Screener', <MobileScreener onBack={back} />)}
-        {tab === 'whales' && gated('whales', 'Whales', <MobileWhales onBack={back} />)}
-        {tab === 'markets' && gated('markets', 'Markets', <MobileMarkets onBack={back} />)}
-        {tab === 'intel' && <MobileIntel symbol={symbol} onBack={back} />}
-        {tab === 'macro' && gated('macro', 'Macro & FX', <MobileMacro onBack={back} onAskAI={askAI} />)}
-        {tab === 'strategy' && gated('strategy', 'Macro Strategy', <MobileStrategy symbol={symbol} onBack={back} onAskAI={askAI} />)}
-        {tab === 'ulis' && gated('ulis', 'ULIS', <MobileULIS symbol={symbol} onBack={back} onAskAI={askAI} />)}
+        <Suspense fallback={<div className="flex h-full items-center justify-center"><Loader2 size={20} className="animate-spin text-brand-accent" /></div>}>
+          {tab === 'ai' && <MobileChat symbol={symbol} plan={plan} seed={seed} onUpgrade={() => setTab('plans')} />}
+          {tab === 'chart' && <MobileChart symbol={symbol} plan={plan} onAskAI={askAI} onUpgrade={() => { setSubscribeContext('Chart AI read'); setSubscribeOpen(true); }} onOpenRisk={() => setTab('risk')} />}
+          {tab === 'market' && <MobileMarket symbol={symbol} />}
+          {tab === 'cvd' && <MobileCVD symbol={symbol} onAskAI={askAI} />}
+          {tab === 'alerts' && <MobileAlerts symbol={symbol} onBack={() => setTab(alertsReturn)} />}
+          {tab === 'more' && <MobileMore plan={plan} onRestore={restorePlan} onOpen={t => { if (t === 'alerts') setAlertsReturn('more'); setTab(t); }} />}
+          {tab === 'plans' && <MobilePlans plan={plan} onPlan={setPlan} />}
+          {tab === 'liquidations' && gated('liquidations', 'Liquidations', <MobileLiquidations symbol={symbol} onBack={back} />)}
+          {tab === 'funding' && gated('funding', 'Funding & OI', <MobileFunding symbol={symbol} onBack={back} />)}
+          {tab === 'positioning' && gated('positioning', 'Positioning', <MobilePositioning symbol={symbol} onBack={back} />)}
+          {tab === 'screener' && gated('screener', 'RSI Screener', <MobileScreener onBack={back} />)}
+          {tab === 'whales' && gated('whales', 'Whales', <MobileWhales onBack={back} />)}
+          {tab === 'markets' && gated('markets', 'Markets', <MobileMarkets onBack={back} />)}
+          {tab === 'intel' && <MobileIntel symbol={symbol} onBack={back} />}
+          {tab === 'macro' && gated('macro', 'Macro & FX', <MobileMacro onBack={back} onAskAI={askAI} />)}
+          {tab === 'strategy' && gated('strategy', 'Macro Strategy', <MobileStrategy symbol={symbol} onBack={back} onAskAI={askAI} />)}
+          {tab === 'ulis' && gated('ulis', 'ULIS', <MobileULIS symbol={symbol} onBack={back} onAskAI={askAI} />)}
+          {tab === 'risk' && <MobileRisk symbol={symbol} onBack={back} onAskAI={askAI} />}
+          {tab === 'settings' && (
+            <MobileSettings
+              plan={plan}
+              onBack={back}
+              onPlans={() => setTab('plans')}
+              onRestore={restorePlan}
+              onResetOnboarding={() => {
+                try { localStorage.removeItem('qdm.onboarded.v1'); } catch { /* ignore */ }
+                setOnboarded(false);
+              }}
+            />
+          )}
+        </Suspense>
       </main>
 
       <nav className="shrink-0 border-t border-white/5 bg-[#09090b]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
@@ -228,7 +272,7 @@ const MobileApp: React.FC = () => {
             { id: 'chart', label: 'Chart', icon: <CandlestickChart size={17} /> },
             { id: 'market', label: 'Market', icon: <Activity size={17} /> },
             { id: 'cvd', label: 'CVD', icon: <BarChart2 size={17} /> },
-            { id: 'more', label: 'More', icon: <User size={17} /> },
+            { id: 'more', label: 'More', icon: <LayoutGrid size={17} /> },
           ] as { id: Tab; label: string; icon: React.ReactNode }[]).map(item => (
             <button
               key={item.id}

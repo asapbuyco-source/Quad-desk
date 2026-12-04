@@ -9,6 +9,8 @@ export const PAGE_TIERS: Record<string, PageTier> = {
   more: 'free',
   plans: 'free',
   intel: 'free',
+  risk: 'free',
+  settings: 'free',
   liquidations: 'ai',
   funding: 'ai',
   positioning: 'ai',

@@ -1,12 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Loader2, Minus, MousePointer2, RefreshCw, Sparkles, Square, Trash2, TrendingDown,
+  Loader2, Minus, MousePointer2, RefreshCw, ShieldCheck, Sparkles, Square, Trash2, TrendingDown,
   TrendingUp, Undo2, X, ZoomIn, ZoomOut,
 } from 'lucide-react';
 import { getJson } from './api';
 import { biasLabel, loadSignals, SignalBundle } from './signals';
 import { buildAIContext } from './aiContext';
 import { runAssistant } from '../utils/groq';
+import type { PlanState } from './billing';
+import MobileRiskModal from './MobileRiskModal';
 import {
   AiChartRead, ChartDrawing, ChartPoint, ChartTool, computeLevels, drawingColor,
   parseAiRead, readDrawings, saveDrawings,
@@ -43,7 +45,26 @@ const TOOLS: { id: ChartTool; label: string; icon: React.ReactNode }[] = [
   { id: 'zone', label: 'Support or resistance zone', icon: <Square size={13} /> },
 ];
 
-const MobileChart: React.FC<{ symbol: string; onAskAI: (prompt: string) => void }> = ({ symbol, onAskAI }) => {
+const ANALYZE_KEY = 'qdm.analyze.usage.v1';
+const ANALYZE_LIMITS: Record<PlanState['tier'], number> = { free: 2, ai: 10, desk: 30 };
+
+function readAnalyzeUsage(): { day: string; count: number } {
+  const day = new Date().toISOString().slice(0, 10);
+  try {
+    const raw = JSON.parse(localStorage.getItem(ANALYZE_KEY) || '{}');
+    return raw.day === day ? { day, count: Number(raw.count) || 0 } : { day, count: 0 };
+  } catch {
+    return { day, count: 0 };
+  }
+}
+
+const MobileChart: React.FC<{
+  symbol: string;
+  plan: PlanState;
+  onAskAI: (prompt: string) => void;
+  onUpgrade: () => void;
+  onOpenRisk: () => void;
+}> = ({ symbol, plan, onAskAI, onUpgrade, onOpenRisk }) => {
   const [tf, setTf] = useState<Interval>('15m');
   const [candles, setCandles] = useState<Candle[]>([]);
   const [loading, setLoading] = useState(true);
@@ -60,6 +81,8 @@ const MobileChart: React.FC<{ symbol: string; onAskAI: (prompt: string) => void 
   const [ai, setAi] = useState<AiChartRead | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [analyzeUsage, setAnalyzeUsage] = useState(readAnalyzeUsage);
+  const [riskOpen, setRiskOpen] = useState(false);
   const dragRef = useRef<{ x: number; end: number; moved: boolean } | null>(null);
 
   const load = async (force = false) => {
@@ -123,9 +146,22 @@ const MobileChart: React.FC<{ symbol: string; onAskAI: (prompt: string) => void 
 
   const close = visible[visible.length - 1]?.close || 0;
   const first = visible[0]?.close || close;
+  const atrPct = (() => {
+    const recent = visible.slice(-15);
+    if (!recent.length || !close) return 1;
+    const trs = recent.map((c, i, arr) => {
+      if (i === 0) return c.high - c.low;
+      const prev = arr[i - 1];
+      return Math.max(c.high - c.low, Math.abs(c.high - prev.close), Math.abs(c.low - prev.close));
+    });
+    const atr = trs.reduce((a, b) => a + b, 0) / trs.length;
+    return (atr / close) * 100;
+  })();
   const change = first ? ((close / first) - 1) * 100 : 0;
   const up = change >= 0;
   const base = symbol.replace('USDT', '');
+  const analyzeLimit = ANALYZE_LIMITS[plan.tier] || ANALYZE_LIMITS.free;
+  const analyzeLeft = Math.max(0, analyzeLimit - analyzeUsage.count);
 
   const ema20 = useMemo(() => ema(candles.map(c => c.close), 20), [candles]);
   const ema50 = useMemo(() => ema(candles.map(c => c.close), 50), [candles]);
@@ -329,9 +365,14 @@ const MobileChart: React.FC<{ symbol: string; onAskAI: (prompt: string) => void 
 
   const analyze = async () => {
     if (aiBusy) return;
+    if (analyzeLeft <= 0) {
+      setAiError('Daily AI chart-read limit reached. Upgrade for more.');
+      return;
+    }
     setAiBusy(true);
     setAiError(null);
     setActiveSignal(null);
+    let used = false;
     try {
       const context = await buildAIContext(symbol);
       const prompt = `Analyze this ${base} ${tf} chart. The composite bias is ${signals ? `${signals.up}% up / ${signals.down}% down` : 'not loaded'}. Use the live DATA. Return ONLY a compact JSON object, no markdown or code fences, with keys: action ("long", "short" or "wait"), bias ("bullish", "bearish" or "neutral"), confidence (0-100), entry (one price), stop (one price), target (one price), invalidation (one price), support (array of 2-3 prices below the current price), resistance (array of 2-3 prices above the current price), forecast (one short sentence). Start with the action. Your action must agree with the higher-probability side of the composite unless you explicitly say "conflict" and explain it. Choose LONG or SHORT unless the data is genuinely balanced. If you choose WAIT, give the exact trigger price for a long and a short. Use only prices supported by the data or the visible structure. Do not dodge the question.`;
@@ -352,6 +393,7 @@ const MobileChart: React.FC<{ symbol: string; onAskAI: (prompt: string) => void 
         }
       }
       setAi(parsed);
+      used = true;
     } catch {
       const fallback = computeLevels(visible, close);
       setAi({
@@ -364,6 +406,11 @@ const MobileChart: React.FC<{ symbol: string; onAskAI: (prompt: string) => void 
       });
       setAiError('AI read unavailable — showing chart levels.');
     } finally {
+      if (used) {
+        const next = { day: new Date().toISOString().slice(0, 10), count: analyzeUsage.count + 1 };
+        setAnalyzeUsage(next);
+        try { localStorage.setItem(ANALYZE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      }
       setAiBusy(false);
     }
   };
@@ -477,13 +524,21 @@ const MobileChart: React.FC<{ symbol: string; onAskAI: (prompt: string) => void 
         </button>
         <button
           onClick={analyze}
-          disabled={aiBusy}
+          disabled={aiBusy || analyzeLeft <= 0}
+          title={`${analyzeLeft}/${analyzeLimit} AI chart reads left today`}
           className="ml-auto flex items-center gap-1 rounded-lg bg-gradient-to-r from-brand-accent to-purple-500 px-2.5 py-1.5 text-[9px] font-bold text-white active:opacity-90 disabled:opacity-60"
         >
           {aiBusy ? <Loader2 size={11} className="animate-spin" /> : <Sparkles size={11} />}
-          {aiBusy ? 'Analyzing…' : ai ? 'Refresh read' : 'Analyze'}
+          {aiBusy ? 'Analyzing…' : analyzeLeft <= 0 ? 'Limit' : ai ? 'Refresh read' : 'Analyze'}
         </button>
       </div>
+
+      {analyzeLeft <= 0 && (
+        <div className="flex items-center justify-between border-b border-amber-500/20 bg-amber-500/10 px-3 py-1 font-mono text-[8px] text-amber-300">
+          <span>Daily AI chart-read limit reached ({analyzeLimit}/{analyzeLimit}).</span>
+          {plan.tier !== 'desk' && <button onClick={onUpgrade} className="font-bold underline">Upgrade</button>}
+        </div>
+      )}
 
       {tool !== 'cursor' && (
         <div className="border-b border-brand-accent/20 bg-brand-accent/10 px-3 py-1 font-mono text-[8px] text-brand-accent">
@@ -655,6 +710,12 @@ const MobileChart: React.FC<{ symbol: string; onAskAI: (prompt: string) => void 
       <div className="border-t border-white/5 p-3">
         <div className="flex gap-2">
           <button
+            onClick={() => setRiskOpen(true)}
+            className="flex w-24 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-emerald-500/25 bg-emerald-500/10 py-2.5 text-[10px] font-bold text-emerald-300 active:bg-emerald-500/20"
+          >
+            <ShieldCheck size={12} /> Risk
+          </button>
+          <button
             onClick={() => onAskAI(`Read this ${base} ${tf} chart. Use the live market, CVD, order flow, funding, positioning, liquidations and macro data. The composite bias is ${signals ? `${signals.up}% up / ${signals.down}% down` : 'not loaded'}. Give a clear long, short or wait call with confidence, entry, invalidation and the key levels. Do not dodge the question.`)}
             className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-accent to-purple-500 py-2.5 text-[11px] font-bold text-white active:opacity-90"
           >
@@ -662,9 +723,20 @@ const MobileChart: React.FC<{ symbol: string; onAskAI: (prompt: string) => void 
           </button>
         </div>
         <p className="mt-1.5 text-center font-mono text-[8px] text-slate-600">
-          Binance spot · drag to pan · draw levels · Analyze for AI read · not investment advice
+          Binance spot · drag to pan · draw levels · {analyzeLeft}/{analyzeLimit} AI reads left · not investment advice
         </p>
       </div>
+
+      <MobileRiskModal
+        open={riskOpen}
+        symbol={symbol}
+        price={close}
+        atrPct={atrPct}
+        entry={ai?.entry}
+        stop={ai?.stop}
+        onClose={() => setRiskOpen(false)}
+        onOpenFull={() => { setRiskOpen(false); onOpenRisk(); }}
+      />
     </div>
   );
 };

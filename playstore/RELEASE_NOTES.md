@@ -1,4 +1,4 @@
-# Release notes — Quant Desk AI 1.0.2
+# Release notes — Quant Desk AI 1.0.3
 
 ## Short (Play Console, < 500 chars)
 
@@ -8,9 +8,13 @@ AI-first crypto desk: live cross-venue prices, movable charts, CVD, funding, liq
 
 - **AI Desk** — ask about flow, funding, liquidations, CVD, macro or the chart. Live data is loaded before every answer. Ask for a long/short call and it gives a clear data-based lean with confidence, entry, invalidation and risk.
 - **AI memory** — recent conversation is saved on the device and restored on launch. Clear it from the chat header.
+- **Onboarding** — four quick screens covering the AI desk, chart tools, risk and plans. Reset it from Settings.
+- **Faster pages** — secondary desks are split into lazy-loaded chunks and prefetched in the background.
+- **Risk management** — position size, max loss, stop distance, leverage, R:R and estimated liquidation. Open it from More or the Risk button on the chart.
+- **Settings** — plan, notifications, clear chat/drawings/cache, reset onboarding, API status and legal links.
 - **Chart** — 300 candles, drag to pan, zoom buttons, tap for OHLC, EMA20/50, volume, live-edge button.
 - **Chart drawing tools** — horizontal levels, trendlines and support/resistance zones. Saved per symbol and timeframe.
-- **AI chart read** — Analyze returns a long/short/wait call, confidence, entry, stop, target, support and resistance, and draws the levels on the chart.
+- **AI chart read** — Analyze returns a long/short/wait call, confidence, entry, stop, target, support and resistance, and draws the levels on the chart. Free 2/day, AI Pro 10/day, Desk Pro 30/day.
 - **Chart signals** — composite up/down bias, CVD, taker flow, funding, long/short and liquidation chips. Tap a chip for the number behind it.
 - **CVD tab** — cumulative volume delta with 1m–4h windows, buy ratio, divergence and Binance / Coinbase / Hyperliquid venue deltas.
 - **Market** — redesigned with venue icons, cross-venue prices, spot/perp flow, buyer/seller control and macro snapshot.
