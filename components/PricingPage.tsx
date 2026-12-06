@@ -5,6 +5,7 @@ import {
   PLAN_FEATURES, PLAN_LABEL, PRICING, PORTAL_URL, ANNUAL_CHECKOUT_AVAILABLE, isAdminEmail, buildCheckoutUrl, PAYWALL_ENABLED, type Plan,
 } from '../utils/entitlements';
 import { trackEvent } from '../utils/track';
+import { purchaseWebTier, webBillingReady } from '../lib/revenuecatWeb';
 
 const REFERRALS = [
   { id: 'binance', name: 'Binance', blurb: 'USDM perps · deepest liquidity', href: (import.meta as any).env?.VITE_REFERRAL_BINANCE || '' },
@@ -30,6 +31,8 @@ const PricingPage: React.FC = () => {
   const [lic, setLic] = useState('');
   const [licBusy, setLicBusy] = useState(false);
   const [licMsg, setLicMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [billingMsg, setBillingMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [checkoutBusy, setCheckoutBusy] = useState<string | null>(null);
 
   const admin = isAdminEmail(user?.email);
   const renewLabel = renewsAt ? new Date(renewsAt).toLocaleDateString() : null;
@@ -37,7 +40,31 @@ const PricingPage: React.FC = () => {
   const linkFor = (tier: Exclude<Plan, 'free'>) =>
     buildCheckoutUrl({ email: user?.email, userId: user?.uid }, tier, billing === 'year');
 
-  const startCheckout = (tier: Exclude<Plan, 'free'>) => {
+  const startCheckout = async (tier: Exclude<Plan, 'free'>) => {
+    setBillingMsg(null);
+    if (webBillingReady() && (tier === 'starter' || tier === 'pro')) {
+      if (!user) {
+        setBillingMsg({ ok: false, text: 'Sign in first so the subscription is linked to your account across web and Android.' });
+        return;
+      }
+      setCheckoutBusy(tier);
+      try {
+        const result = await purchaseWebTier(tier, billing === 'year', user.uid, user.email);
+        if (result.error) throw new Error(result.error);
+        if (result.plan === 'free') {
+          setBillingMsg({ ok: false, text: 'Payment completed, but the entitlement is still syncing. Refresh in a moment.' });
+          return;
+        }
+        useStore.getState().setSubscription(result.plan, 'active');
+        setBillingMsg({ ok: true, text: `${PLAN_LABEL[result.plan]} activated on this account.` });
+        trackEvent('checkout_success', { tier, billing, source: 'web_billing' });
+      } catch (e: any) {
+        setBillingMsg({ ok: false, text: e?.message || 'Checkout could not be completed.' });
+      } finally {
+        setCheckoutBusy(null);
+      }
+      return;
+    }
     const href = linkFor(tier);
     trackEvent('checkout_click', { tier, billing, has_link: !!href });
     if (!href) {
@@ -142,6 +169,16 @@ const PricingPage: React.FC = () => {
           )}
         </div>
 
+        {billingMsg && (
+          <div className={`mb-4 rounded-xl border px-3 py-2 text-[11px] ${
+            billingMsg.ok
+              ? 'border-emerald-500/20 bg-emerald-500/[0.07] text-emerald-300'
+              : 'border-amber-500/20 bg-amber-500/[0.07] text-amber-300'
+          }`}>
+            {billingMsg.text}
+          </div>
+        )}
+
         {PAYWALL_ENABLED && plan === 'free' && !trialUsed && (
           <div className="mb-4 flex flex-col gap-3 rounded-xl border border-brand-accent/30 bg-brand-accent/[0.07] p-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -210,8 +247,10 @@ const PricingPage: React.FC = () => {
                   </button>
                 ) : (
                   <button onClick={() => startCheckout(tier)}
-                    className={`mt-4 w-full rounded-lg py-2 text-[11px] font-bold ${tier === 'pro' ? 'bg-brand-accent text-white hover:bg-brand-accent/90' : 'border border-brand-accent/30 bg-brand-accent/10 text-brand-accent hover:bg-brand-accent/20'}`}>
-                    {linkFor(tier) ? `Choose ${LABEL[tier]}` : 'Request access'}
+                    disabled={checkoutBusy === tier}
+                    className={`mt-4 flex w-full items-center justify-center gap-1.5 rounded-lg py-2 text-[11px] font-bold disabled:opacity-60 ${tier === 'pro' ? 'bg-brand-accent text-white hover:bg-brand-accent/90' : 'border border-brand-accent/30 bg-brand-accent/10 text-brand-accent hover:bg-brand-accent/20'}`}>
+                    {checkoutBusy === tier && <Loader2 size={12} className="animate-spin" />}
+                    {checkoutBusy === tier ? 'Opening…' : linkFor(tier) ? `Choose ${LABEL[tier]}` : 'Request access'}
                   </button>
                 )}
               </div>

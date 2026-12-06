@@ -8,7 +8,8 @@ import {
 } from '../types';
 import { MOCK_METRICS, DARK_POOL_THRESHOLDS } from '../constants';
 import { apiFetch } from '../utils/apiClient';
-import { validateLicense, tierFromLicense, normalizePlan, type Plan } from '../utils/entitlements';
+import { validateLicense, tierFromLicense, normalizePlan, PLAN_RANK, type Plan } from '../utils/entitlements';
+import { fetchServerEntitlements, planFromServerEntitlements } from '../lib/serverEntitlements';
 import { analyzeRegime, calculateRSI } from '../utils/analytics';
 import { auth, googleProvider, db } from '../lib/firebase';
 import {
@@ -187,6 +188,7 @@ interface AppState {
 
     setUser: (user: User | null) => void;
     setSubscription: (plan: Plan, status?: 'active' | 'inactive' | 'trialing' | 'past_due', renewsAt?: number | null) => void;
+  syncEntitlements: () => Promise<Plan | null>;
     setPreviewAsUser: (preview: boolean) => void;
     /** Start the one-shot 15-minute Pro demo (session-scoped). */
     startTrial: (minutes: number) => void;
@@ -993,6 +995,28 @@ export const useStore = create<AppState>((set, get) => ({
     setSubscription: (plan, status = 'active', renewsAt = null) => set(state => ({
         auth: { ...state.auth, plan, subStatus: status, subRenewsAt: renewsAt },
     })),
+    syncEntitlements: async () => {
+        const data = await fetchServerEntitlements().catch(() => null);
+        if (!data) return null;
+        if (!data.active) {
+            const current = get().auth;
+            if (!current.licenseKey && (current.plan === 'starter' || current.plan === 'pro')) {
+                set(state => ({
+                    auth: { ...state.auth, plan: 'free', subStatus: 'inactive', subRenewsAt: null },
+                }));
+            }
+            return null;
+        }
+        const plan = planFromServerEntitlements(data);
+        if (!plan) return null;
+        const current = get().auth.plan;
+        if (PLAN_RANK[plan] < PLAN_RANK[current]) return current;
+        const renewsAt = data.expiresAt ? Date.parse(data.expiresAt) : null;
+        set(state => ({
+            auth: { ...state.auth, plan, subStatus: 'active', subRenewsAt: renewsAt },
+        }));
+        return plan;
+    },
     setPreviewAsUser: (preview) => set(state => ({
         auth: { ...state.auth, previewAsUser: preview },
     })),
@@ -1085,6 +1109,9 @@ export const useStore = create<AppState>((set, get) => ({
                         }).catch(() => { /* keep last known state */ });
                     }
                 }
+                // RevenueCat is the subscription source of truth. A Play or web
+                // purchase tied to this Firebase UID upgrades the web plan.
+                await get().syncEntitlements().catch(() => null);
             }
         } catch (e) { }
     },

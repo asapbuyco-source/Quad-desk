@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, CreditCard, Crown, Loader2, RotateCcw, Sparkles } from 'lucide-react';
+import { Check, CreditCard, Crown, Loader2, LogIn, RotateCcw, Sparkles } from 'lucide-react';
 import {
   PLAY_PRODUCTS,
   RC_ANDROID_KEY,
@@ -13,6 +13,8 @@ import {
 
 interface Props {
   plan: PlanState;
+  userEmail?: string | null;
+  onSignIn?: () => void;
   onPlan: (plan: PlanState) => void;
 }
 
@@ -39,7 +41,7 @@ const FEATURES = {
   ],
 };
 
-const MobilePlans: React.FC<Props> = ({ plan, onPlan }) => {
+const MobilePlans: React.FC<Props> = ({ plan, userEmail, onSignIn, onPlan }) => {
   const [annual, setAnnual] = useState(false);
   const [offering, setOffering] = useState<any>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -115,6 +117,13 @@ const MobilePlans: React.FC<Props> = ({ plan, onPlan }) => {
         </div>
         <h1 className="mt-1 text-xl font-bold text-white">More AI. More market.</h1>
         <p className="mt-1 text-[11px] text-slate-500">Cancel anytime in Google Play.</p>
+        {userEmail ? (
+          <p className="mt-1 font-mono text-[8px] text-emerald-400">Signed in as {userEmail}</p>
+        ) : onSignIn ? (
+          <button onClick={onSignIn} className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-brand-accent/30 bg-brand-accent/10 px-2.5 py-1.5 text-[9px] font-bold text-brand-accent">
+            <LogIn size={10} /> Sign in to sync web and Play
+          </button>
+        ) : null}
 
         <div className="mt-3 inline-flex rounded-lg border border-white/10 bg-black/30 p-0.5">
           {(['month', 'year'] as const).map(b => (

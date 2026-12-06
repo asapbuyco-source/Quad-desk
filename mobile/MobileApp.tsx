@@ -8,8 +8,15 @@ import MobileMore from './MobileMore';
 import MobileLockedPage from './MobileLockedPage';
 import MobileSubscribeModal from './MobileSubscribeModal';
 import MobileOnboarding from './MobileOnboarding';
+import MobileAuth from './MobileAuth';
 import { PAGE_TIERS, canAccess } from './access';
-import { getCustomerPlan, initBilling, localPlan, restore, type PlanState } from './billing';
+import {
+  FREE_PLAN, clearLocalPlan, getCustomerPlan, identifyBilling, initBilling, localPlan, restore,
+  signOutBilling, type PlanState,
+} from './billing';
+import { getAuthJson } from './api';
+import { mobileAuth } from './firebase';
+import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import logoMark from './assets/logo-mark.png';
 
 const MobileAlerts = lazy(() => import('./MobileAlerts'));
@@ -34,6 +41,13 @@ type Tab =
   | 'macro' | 'strategy' | 'ulis' | 'risk' | 'settings';
 
 const SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'DOGEUSDT'];
+
+function planFromEntitlements(data: any): PlanState | null {
+  if (!data?.active) return null;
+  const tier = data.plan === 'desk' ? 'desk' : data.plan === 'ai' ? 'ai' : 'free';
+  if (tier === 'free') return null;
+  return { tier, ai: true, desk: tier === 'desk', source: 'account' };
+}
 
 const MobileApp: React.FC = () => {
   const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
@@ -65,6 +79,8 @@ const MobileApp: React.FC = () => {
   const [alertCount, setAlertCount] = useState(0);
   const [subscribeOpen, setSubscribeOpen] = useState(false);
   const [subscribeContext, setSubscribeContext] = useState<string | undefined>(undefined);
+  const [user, setUser] = useState<User | null>(null);
+  const [authOpen, setAuthOpen] = useState(false);
   const [onboarded, setOnboarded] = useState(() => {
     try { return localStorage.getItem('qdm.onboarded.v1') === '1'; } catch { return true; }
   });
@@ -115,6 +131,33 @@ const MobileApp: React.FC = () => {
       }
     })();
     return () => { alive = false; };
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    const unsubscribe = onAuthStateChanged(mobileAuth, async nextUser => {
+      if (!alive) return;
+      setUser(nextUser);
+      if (!nextUser) {
+        await signOutBilling();
+        clearLocalPlan();
+        if (alive) setPlan(FREE_PLAN);
+        return;
+      }
+      try {
+        await identifyBilling(nextUser.uid);
+        const server = await getAuthJson<any>('/entitlements', { timeoutMs: 15000 }).catch(() => null);
+        const fromServer = planFromEntitlements(server);
+        const current = fromServer || await getCustomerPlan();
+        if (alive) setPlan(current);
+      } catch {
+        try {
+          const current = await getCustomerPlan();
+          if (alive) setPlan(current);
+        } catch { /* keep current */ }
+      }
+    });
+    return () => { alive = false; unsubscribe(); };
   }, []);
 
   useEffect(() => {
@@ -237,8 +280,24 @@ const MobileApp: React.FC = () => {
           {tab === 'market' && <MobileMarket symbol={symbol} />}
           {tab === 'cvd' && <MobileCVD symbol={symbol} onAskAI={askAI} />}
           {tab === 'alerts' && <MobileAlerts symbol={symbol} onBack={() => setTab(alertsReturn)} />}
-          {tab === 'more' && <MobileMore plan={plan} onRestore={restorePlan} onOpen={t => { if (t === 'alerts') setAlertsReturn('more'); setTab(t); }} />}
-          {tab === 'plans' && <MobilePlans plan={plan} onPlan={setPlan} />}
+          {tab === 'more' && (
+            <MobileMore
+              plan={plan}
+              userEmail={user?.email || null}
+              onSignIn={() => setAuthOpen(true)}
+              onSignOut={() => { signOut(mobileAuth).catch(() => {}); }}
+              onRestore={restorePlan}
+              onOpen={t => { if (t === 'alerts') setAlertsReturn('more'); setTab(t); }}
+            />
+          )}
+          {tab === 'plans' && (
+            <MobilePlans
+              plan={plan}
+              userEmail={user?.email || null}
+              onSignIn={() => setAuthOpen(true)}
+              onPlan={setPlan}
+            />
+          )}
           {tab === 'liquidations' && gated('liquidations', 'Liquidations', <MobileLiquidations symbol={symbol} onBack={back} />)}
           {tab === 'funding' && gated('funding', 'Funding & OI', <MobileFunding symbol={symbol} onBack={back} />)}
           {tab === 'positioning' && gated('positioning', 'Positioning', <MobilePositioning symbol={symbol} onBack={back} />)}
@@ -253,6 +312,9 @@ const MobileApp: React.FC = () => {
           {tab === 'settings' && (
             <MobileSettings
               plan={plan}
+              userEmail={user?.email || null}
+              onSignIn={() => setAuthOpen(true)}
+              onSignOut={() => { signOut(mobileAuth).catch(() => {}); }}
               onBack={back}
               onPlans={() => setTab('plans')}
               onRestore={restorePlan}
@@ -294,6 +356,12 @@ const MobileApp: React.FC = () => {
         context={subscribeContext}
         onClose={() => setSubscribeOpen(false)}
         onPlans={() => { setSubscribeOpen(false); setTab('plans'); }}
+      />
+
+      <MobileAuth
+        open={authOpen}
+        initialEmail={user?.email || ''}
+        onClose={() => setAuthOpen(false)}
       />
     </div>
   );

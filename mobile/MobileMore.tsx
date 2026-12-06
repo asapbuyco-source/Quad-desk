@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import {
   Bell, BrainCircuit, Calculator, CandlestickChart, CreditCard, ExternalLink, Flame, Gauge, Globe2,
-  Landmark, Layers, LockKeyhole, Radio, RotateCcw, Search, Settings, Sparkles, Thermometer, Users, Wallet,
+  Landmark, Layers, LockKeyhole, LogIn, LogOut, Radio, RotateCcw, Search, Settings, Sparkles,
+  Thermometer, Users, Wallet,
 } from 'lucide-react';
 import type { PlanState } from './billing';
 import { PAGE_TIERS, canAccess, tierLabel } from './access';
@@ -18,9 +19,12 @@ const LINKS = [
 
 const MobileMore: React.FC<{
   plan: PlanState;
+  userEmail: string | null;
+  onSignIn: () => void;
+  onSignOut: () => void;
   onOpen: (target: Target) => void;
   onRestore: () => void;
-}> = ({ plan, onOpen, onRestore }) => {
+}> = ({ plan, userEmail, onSignIn, onSignOut, onOpen, onRestore }) => {
   const label = plan.tier === 'desk' ? 'Desk Pro' : plan.tier === 'ai' ? 'AI Pro' : 'Free';
   const [q, setQ] = useState('');
 
@@ -48,6 +52,37 @@ const MobileMore: React.FC<{
       <div className="py-3">
         <h1 className="text-[15px] font-bold text-white">More</h1>
         <p className="font-mono text-[9px] text-slate-500">Research, alerts and account</p>
+      </div>
+
+      <div className="mb-2 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Account</div>
+            <div className="mt-0.5 truncate text-[11px] font-semibold text-white">
+              {userEmail || 'Not signed in'}
+            </div>
+            <div className="mt-0.5 text-[9px] leading-relaxed text-slate-500">
+              {userEmail
+                ? 'Play and web subscriptions follow this account.'
+                : 'Sign in with the same email you use on the website to keep your subscription.'}
+            </div>
+          </div>
+          {userEmail ? (
+            <button
+              onClick={onSignOut}
+              className="flex shrink-0 items-center gap-1 rounded-lg border border-white/10 px-2 py-1.5 text-[9px] text-slate-400 active:bg-white/10"
+            >
+              <LogOut size={10} /> Sign out
+            </button>
+          ) : (
+            <button
+              onClick={onSignIn}
+              className="flex shrink-0 items-center gap-1 rounded-lg bg-brand-accent px-2.5 py-1.5 text-[9px] font-bold text-white active:bg-brand-accent/80"
+            >
+              <LogIn size={10} /> Sign in
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-brand-accent/[0.1] to-purple-500/[0.05] p-4">

@@ -58,7 +58,8 @@ import * as firebaseAuth from 'firebase/auth';
 import { auth } from './lib/firebase';
 import { calculateADX, calculateZScoreBands } from './utils/analytics';
 import { BookSync } from './utils/bookSync';
-import { canAccessTab, isAdminEmail, isAdminOnlyTab, isStarterTab, PAYWALL_ENABLED, PRO_TAB_INFO, GENERIC_PRO_INFO } from './utils/entitlements';
+import { canAccessTab, isAdminEmail, isAdminOnlyTab, isStarterTab, PAYWALL_ENABLED, PLAN_RANK, PRO_TAB_INFO, GENERIC_PRO_INFO } from './utils/entitlements';
+import { configureWebBilling, webBillingReady, webPlanForUser } from './lib/revenuecatWeb';
 import { useSeo } from './hooks/useSeo';
 
 const motion = m as any;
@@ -90,6 +91,12 @@ const App: React.FC = () => {
     const lockedInfo = PRO_TAB_INFO[ui.activeTab] || GENERIC_PRO_INFO;
 
     useSeo(ui.hasEntered ? ui.activeTab : 'home');
+
+    useEffect(() => {
+        if (!authState.user) return;
+        const id = setInterval(() => { useStore.getState().syncEntitlements().catch(() => null); }, 5 * 60 * 1000);
+        return () => clearInterval(id);
+    }, [authState.user?.uid]);
     const [currentPeriod, setCurrentPeriod] = useState<PeriodType>('20-PERIOD');
     const [connectionError, setConnectionError] = useState<boolean>(false);
     const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -133,6 +140,17 @@ const App: React.FC = () => {
                 setUser(user);
                 useStore.getState().setGuest(false);
                 loadUserPreferences();
+                if (webBillingReady()) {
+                    configureWebBilling(user.uid)
+                        .then(() => webPlanForUser(user.uid))
+                        .then(plan => {
+                            const current = useStore.getState().auth.plan;
+                            if (plan !== 'free' && PLAN_RANK[plan] > PLAN_RANK[current]) {
+                                useStore.getState().setSubscription(plan, 'active');
+                            }
+                        })
+                        .catch(() => { /* server entitlements remain the fallback */ });
+                }
                 addNotification({
                     id: 'auth-success',
                     type: 'success',

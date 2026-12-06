@@ -1,3 +1,5 @@
+import { mobileAuth } from './firebase';
+
 const rawBase =
   (import.meta as any).env?.VITE_MOBILE_API_URL ||
   (import.meta as any).env?.VITE_API_URL ||
@@ -28,6 +30,35 @@ function write<T>(key: string, data: T) {
     localStorage.setItem(PREFIX + key, JSON.stringify({ t: Date.now(), data }));
   } catch {
     /* storage full */
+  }
+}
+
+async function authHeaders(): Promise<Record<string, string>> {
+  try {
+    const user = mobileAuth.currentUser;
+    if (!user) return {};
+    const token = await user.getIdToken();
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  } catch {
+    return {};
+  }
+}
+
+export async function getAuthJson<T>(
+  path: string,
+  opts: { timeoutMs?: number } = {},
+): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? 20000);
+  try {
+    const res = await fetch(`${API_BASE}${path}`, {
+      signal: controller.signal,
+      headers: { Accept: 'application/json', ...(await authHeaders()) },
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return (await res.json()) as T;
+  } finally {
+    clearTimeout(timer);
   }
 }
 

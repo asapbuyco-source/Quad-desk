@@ -2931,6 +2931,92 @@ class ContactRequest(BaseModel):
 _contact_hits: Dict[str, list] = defaultdict(list)
 
 
+_entitlement_cache: Dict[str, tuple] = {}
+_ENTITLEMENT_TTL = 60.0
+
+
+def _rc_entitlement_active(entry: Optional[dict]) -> bool:
+    if not entry:
+        return False
+    expires = entry.get("expires_date")
+    if not expires:
+        return True
+    try:
+        return datetime.fromisoformat(str(expires).replace("Z", "+00:00")).replace(tzinfo=None) > datetime.utcnow()
+    except Exception:
+        return True
+
+
+@app.get("/entitlements")
+async def entitlements(request: Request):
+    """Return the signed-in user's RevenueCat entitlements.
+
+    The Firebase UID is the RevenueCat app user ID, so a Google Play purchase
+    made in the Android app is visible here after the user signs in.
+    """
+    claims, _ = await _verify_firebase(request)
+    if not claims:
+        return JSONResponse(status_code=401, content={"error": "Sign in to check entitlements."})
+
+    app_user_id = str(claims.get("sub") or claims.get("user_id") or "")
+    if not app_user_id:
+        return JSONResponse(status_code=401, content={"error": "Missing user identity."})
+
+    now = time.time()
+    cached = _entitlement_cache.get(app_user_id)
+    if cached and now - cached[0] < _ENTITLEMENT_TTL:
+        return cached[1]
+
+    key = os.getenv("REVENUECAT_SECRET_KEY", "") or os.getenv("RC_SECRET_KEY", "")
+    if not key:
+        return JSONResponse(status_code=503, content={"error": "RevenueCat is not configured on the server."})
+
+    try:
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            r = await client.get(
+                f"https://api.revenuecat.com/v1/subscribers/{app_user_id}",
+                headers={"Authorization": f"Bearer {key}", "Accept": "application/json"},
+            )
+        if r.status_code == 404:
+            payload = {}
+        elif r.status_code >= 400:
+            logger.warning(f"[entitlements] revenuecat {r.status_code}: {r.text[:200]}")
+            return JSONResponse(status_code=502, content={"error": "Could not check the subscription."})
+        else:
+            payload = r.json()
+    except Exception as e:
+        logger.warning(f"[entitlements] revenuecat exception: {e}")
+        return JSONResponse(status_code=502, content={"error": "Could not check the subscription."})
+
+    subscriber = payload.get("subscriber") or {}
+    entitlements_map = subscriber.get("entitlements") or {}
+    ai_entry = entitlements_map.get("ai_pro")
+    desk_entry = entitlements_map.get("desk_pro")
+    ai = _rc_entitlement_active(ai_entry)
+    desk = _rc_entitlement_active(desk_entry)
+    tier = "desk" if desk else "ai" if ai else "free"
+    expires = None
+    for entry in (desk_entry if desk else None, ai_entry if ai else None):
+        if entry and entry.get("expires_date"):
+            expires = entry.get("expires_date")
+            break
+
+    result = {
+        "active": bool(ai or desk),
+        "tier": tier,
+        "plan": tier,
+        "webPlan": "pro" if desk else "starter" if ai else "free",
+        "ai": ai,
+        "desk": desk,
+        "source": "revenuecat",
+        "expiresAt": expires,
+        "entitlements": [name for name, entry in entitlements_map.items() if _rc_entitlement_active(entry)],
+        "checkedAt": datetime.utcnow().isoformat() + "Z",
+    }
+    _entitlement_cache[app_user_id] = (now, result)
+    return result
+
+
 @app.get("/email/status")
 async def email_status():
     """Expose whether transactional email is configured, without secrets."""

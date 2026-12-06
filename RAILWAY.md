@@ -58,8 +58,12 @@ FRED_API_KEY             macro series
 MARKETAUX_API_KEY        headlines and sentiment
 NEWS_API_KEY             news fallback
 WHALE_ALERT_API_KEY      whale alerts
+REVENUECAT_SECRET_KEY    Play + web subscription entitlements
 RESEND_API_KEY           contact and newsletter email
 RESEND_AUDIENCE_ID       newsletter audience
+CONTACT_TO               support inbox for contact messages
+CONTACT_FROM             verified Resend sender
+NEWSLETTER_FROM          verified Resend sender
 ```
 
 Without `FRED_API_KEY` the macro endpoint returns `FRED_API_KEY not configured`; without `MARKETAUX_API_KEY` headlines are empty. These are data-source limits, not outages.

@@ -19,7 +19,7 @@ export interface PlanState {
   tier: PlanTier;
   ai: boolean;
   desk: boolean;
-  source: 'play' | 'local' | 'none';
+  source: 'play' | 'local' | 'none' | 'account';
 }
 
 export const FREE_PLAN: PlanState = { tier: 'free', ai: false, desk: false, source: 'none' };
@@ -53,6 +53,14 @@ export function savePlan(plan: PlanState) {
   }
 }
 
+export function clearLocalPlan() {
+  try {
+    localStorage.removeItem('qdm.plan');
+  } catch {
+    /* ignore */
+  }
+}
+
 export function planFromCustomer(info: any): PlanState {
   const active = info?.entitlements?.active || {};
   const desk = !!active[ENTITLEMENT_DESK];
@@ -75,8 +83,25 @@ export async function initBilling(appUserId?: string): Promise<boolean> {
       appUserID: appUserId || null,
     });
     configured = true;
+  } else if (appUserId) {
+    await Purchases.logIn({ appUserID: appUserId });
   }
   return true;
+}
+
+/** Link RevenueCat to the signed-in Firebase account used on the website. */
+export async function identifyBilling(appUserId: string): Promise<boolean> {
+  return initBilling(appUserId);
+}
+
+/** Return to the anonymous RevenueCat customer after sign-out. */
+export async function signOutBilling(): Promise<void> {
+  if (!RC_ANDROID_KEY || !configured) return;
+  try {
+    await Purchases.logOut();
+  } catch {
+    /* already anonymous */
+  }
 }
 
 export async function getOfferings(): Promise<any | null> {

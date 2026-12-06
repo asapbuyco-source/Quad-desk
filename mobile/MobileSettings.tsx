@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
-  AlertCircle, Bell, CheckCircle2, Crown, Database, ExternalLink, RefreshCw,
+  AlertCircle, Bell, CheckCircle2, Crown, Database, ExternalLink, LogIn, LogOut, RefreshCw,
   RotateCcw, ShieldCheck, Sparkles, Trash2,
 } from 'lucide-react';
 import { getJson } from './api';
@@ -9,6 +9,9 @@ import { Card, Label, MobilePage } from './MobileUI';
 
 interface Props {
   plan: PlanState;
+  userEmail: string | null;
+  onSignIn: () => void;
+  onSignOut: () => void;
   onBack: () => void;
   onPlans: () => void;
   onRestore: () => void;
@@ -22,7 +25,9 @@ const LINKS = [
   { label: 'Data status', href: 'https://quantdeskterminal.com/status' },
 ];
 
-const MobileSettings: React.FC<Props> = ({ plan, onBack, onPlans, onRestore, onResetOnboarding }) => {
+const MobileSettings: React.FC<Props> = ({
+  plan, userEmail, onSignIn, onSignOut, onBack, onPlans, onRestore, onResetOnboarding,
+}) => {
   const [notif, setNotif] = useState('checking');
   const [api, setApi] = useState<'checking' | 'ok' | 'down'>('checking');
   const [message, setMessage] = useState<string | null>(null);
@@ -90,7 +95,28 @@ const MobileSettings: React.FC<Props> = ({ plan, onBack, onPlans, onRestore, onR
         </div>
       )}
 
-      <Card>
+      <Card className="mb-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <Label>Account</Label>
+            <div className="mt-1 truncate text-[11px] font-semibold text-white">{userEmail || 'Not signed in'}</div>
+            <div className="mt-0.5 text-[9px] leading-relaxed text-slate-500">
+              {userEmail ? 'Play and web subscriptions follow this account.' : 'Sign in with the same email as the website to keep access.'}
+            </div>
+          </div>
+          {userEmail ? (
+            <button onClick={onSignOut} className="flex shrink-0 items-center gap-1 rounded-lg border border-white/10 px-2.5 py-1.5 text-[9px] text-slate-400 active:bg-white/10">
+              <LogOut size={10} /> Sign out
+            </button>
+          ) : (
+            <button onClick={onSignIn} className="flex shrink-0 items-center gap-1 rounded-lg bg-brand-accent px-2.5 py-1.5 text-[9px] font-bold text-white active:bg-brand-accent/80">
+              <LogIn size={10} /> Sign in
+            </button>
+          )}
+        </div>
+      </Card>
+
+      <Card className="mb-3">
         <div className="flex items-center justify-between">
           <div>
             <Label>Current plan</Label>

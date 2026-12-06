@@ -9,6 +9,7 @@ import {
   isAdminEmail,
   type Plan,
 } from '../utils/entitlements';
+import { purchaseWebTier, webBillingReady } from '../lib/revenuecatWeb';
 
 type PaidTier = Exclude<Plan, 'free'>;
 
@@ -33,11 +34,14 @@ const UpgradeModal: React.FC = () => {
   const [open, setOpen] = useState(false);
   const [annual, setAnnual] = useState(false);
   const [tier, setTier] = useState<PaidTier>('pro');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const onOpen = (event: Event) => {
       const detail = (event as CustomEvent<UpgradeDetail>).detail || {};
       if (detail.tier && TIERS.includes(detail.tier)) setTier(detail.tier);
+      setError(null);
       setOpen(true);
     };
     const onKey = (event: KeyboardEvent) => {
@@ -55,7 +59,37 @@ const UpgradeModal: React.FC = () => {
 
   const admin = isAdminEmail(user?.email);
 
-  const continueWith = (target: PaidTier) => {
+  const continueWith = async (target: PaidTier) => {
+    setError(null);
+    if (target === 'team') {
+      setOpen(false);
+      try { sessionStorage.setItem('qd.contact.topic', 'billing'); } catch { /* ignore */ }
+      if (hasEntered) setActiveTab('contact');
+      else window.location.href = '/contact?topic=billing';
+      return;
+    }
+    if (webBillingReady()) {
+      if (!user) {
+        setError('Sign in first so the subscription is linked to your account.');
+        return;
+      }
+      setBusy(true);
+      try {
+        const result = await purchaseWebTier(target === 'pro' ? 'pro' : 'starter', annual, user.uid, user.email);
+        if (result.error) throw new Error(result.error);
+        if (result.plan === 'free') {
+          setError('Purchase completed, but the entitlement did not activate yet. Refresh in a moment.');
+          return;
+        }
+        useStore.getState().setSubscription(result.plan, 'active');
+        setOpen(false);
+      } catch (e: any) {
+        setError(e?.message || 'Purchase could not be completed.');
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     const href = buildCheckoutUrl({ email: user?.email, userId: user?.uid }, target, annual);
     if (href) {
       window.open(href, '_blank', 'noopener,noreferrer');
@@ -183,13 +217,25 @@ const UpgradeModal: React.FC = () => {
             })}
           </div>
 
+          {error && (
+            <div className="mt-3 rounded-lg border border-amber-500/25 bg-amber-500/[0.08] px-3 py-2 text-[11px] leading-relaxed text-amber-300">
+              {error}
+            </div>
+          )}
+
           <button
             onClick={() => continueWith(tier)}
-            disabled={plan === tier || admin}
+            disabled={busy || plan === tier || admin}
             className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-accent to-purple-500 py-3 text-[12px] font-bold text-white hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {admin ? 'Admin account has full access' : plan === tier ? 'This plan is active' : `Continue with ${PLAN_LABEL[tier]}`}
-            {!admin && plan !== tier && <ArrowRight size={14} />}
+            {busy
+              ? 'Opening secure checkout…'
+              : admin
+                ? 'Admin account has full access'
+                : plan === tier
+                  ? 'This plan is active'
+                  : `Continue with ${PLAN_LABEL[tier]}`}
+            {!busy && !admin && plan !== tier && <ArrowRight size={14} />}
           </button>
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
