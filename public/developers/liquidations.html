@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Liquidations API: forced orders and clusters | Quant Desk</title>
+<meta name="description" content="Quant Desk liquidations API documentation: totals, clusters, timestamps and example requests. Private beta." />
+<link rel="canonical" href="https://quantdeskterminal.com/developers/liquidations" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Liquidations API: forced orders and clusters | Quant Desk" />
+<meta property="og:description" content="Quant Desk liquidations API documentation: totals, clusters, timestamps and example requests. Private beta." />
+<meta property="og:url" content="https://quantdeskterminal.com/developers/liquidations" />
+<meta property="og:image" content="https://quantdeskterminal.com/img/city-nyc.jpg" />
+<meta property="og:image:width" content="1600" />
+<meta property="og:image:height" content="900" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="robots" content="index, follow, max-image-preview:large" />
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","@id":"https://quantdeskterminal.com/developers/liquidations#page","url":"https://quantdeskterminal.com/developers/liquidations","name":"Liquidations API: forced orders and clusters | Quant Desk","description":"Quant Desk liquidations API documentation: totals, clusters, timestamps and example requests. Private beta.","isPartOf":{"@type":"WebSite","name":"Quant Desk","url":"https://quantdeskterminal.com"},"dateModified":"2026-12-06"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://quantdeskterminal.com/"},{"@type":"ListItem","position":2,"name":"Developers","item":"https://quantdeskterminal.com/developers"},{"@type":"ListItem","position":3,"name":"Liquidations API","item":"https://quantdeskterminal.com/developers/liquidations"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does this include every liquidation?","acceptedAnswer":{"@type":"Answer","text":"It includes the public forced-order stream the venue exposes. Some venues batch or omit prints."}},{"@type":"Question","name":"Are the levels historical?","acceptedAnswer":{"@type":"Answer","text":"The endpoint returns the recent buffer and clusters. Historical depth depends on the current retention window."}},{"@type":"Question","name":"Can I use this for a trading bot?","acceptedAnswer":{"@type":"Answer","text":"API access is private beta. Contact us with the venues and cadence you need."}}]}]}</script>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#09090b;color:#e4e4e7;font:16px/1.7 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:42px 20px 80px}
+a{color:#60a5fa;text-decoration:none}a:hover{text-decoration:underline}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:22px;font-weight:800;letter-spacing:.16em;font-size:11px;color:#fff}
+h1{font-size:36px;line-height:1.12;margin:0 0 10px;color:#fff;letter-spacing:-.02em}
+h2{font-size:22px;line-height:1.25;margin:36px 0 10px;color:#fff}
+h3{font-size:16px;margin:0 0 5px;color:#fff}
+p,li{color:#a1a1aa}
+.lead{font-size:17px;line-height:1.65;color:#d4d4d8;max-width:780px}
+.crumb{font:10px ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#52525b;margin-bottom:22px}
+.crumb a{color:#71717a}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:18px 0}
+.card{background:linear-gradient(180deg,rgba(24,24,27,.9),rgba(10,10,12,.85));border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:16px 18px}
+.card h3{font-size:15px}
+.card p{margin:0;font-size:13px}
+.card a{display:inline-block;margin-top:8px;font-size:12px;font-weight:700}
+.note{background:rgba(59,130,246,.07);border-left:2px solid #3b82f6;padding:10px 14px;color:#c7d2fe;font-size:14px;margin:18px 0}
+.warn{background:rgba(245,158,11,.07);border-left:2px solid #f59e0b;padding:10px 14px;color:#fde68a;font-size:13px;margin:18px 0}
+.cta{display:inline-block;background:#3b82f6;color:#fff;border-radius:9px;padding:11px 16px;font-weight:700;font-size:13px;margin:8px 8px 0 0}
+.cta.alt{background:#18181b;border:1px solid rgba(255,255,255,.15)}
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid rgba(255,255,255,.07);vertical-align:top}
+th{color:#fff;font-size:10px;text-transform:uppercase;letter-spacing:.07em}
+td:first-child{color:#e4e4e7}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+code{background:rgba(255,255,255,.06);padding:1px 5px;border-radius:4px;font-size:12px;color:#e4e4e7}
+pre{background:#0b0b0e;border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:14px;overflow:auto;font-size:12px;color:#d4d4d8}
+.formula{background:rgba(59,130,246,.06);border:1px solid rgba(59,130,246,.2);border-radius:10px;padding:12px 14px;font-family:ui-monospace,monospace;color:#dbeafe;font-size:13px}
+.faq{border-top:1px solid rgba(255,255,255,.08);margin-top:36px;padding-top:10px}
+.faq h2{font-size:18px}
+.faq h3{margin:20px 0 4px}
+.faq p{margin:0;font-size:14px}
+.related{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.related a{border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:7px 10px;font-size:12px;color:#c7d2fe}
+.related a:hover{background:rgba(59,130,246,.1);text-decoration:none}
+.tool{display:grid;grid-template-columns:1fr 1fr;gap:14px;background:linear-gradient(180deg,rgba(24,24,27,.9),rgba(10,10,12,.85));border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:18px;margin:18px 0}
+.tool label{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#a1a1aa;margin-bottom:5px}
+.tool input,.tool select{width:100%;background:#0b0b0e;border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:10px 11px;color:#fff;font:13px ui-monospace,monospace;outline:none}
+.tool input:focus{border-color:#3b82f6}
+.tool .full{grid-column:1/-1}
+.out{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:4px}
+.cell{background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.22);border-radius:10px;padding:10px 12px}
+.cell .k{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:#93c5fd}
+.cell .v{font:700 18px ui-monospace,monospace;color:#fff;margin-top:2px}
+nav.foot{margin-top:44px;padding-top:20px;border-top:1px solid rgba(255,255,255,.07);display:flex;gap:16px;flex-wrap:wrap;font-size:12px}
+.meta{font:10px ui-monospace,monospace;color:#52525b;margin-top:26px}
+@media(max-width:620px){h1{font-size:28px}.wrap{padding-top:28px}.tool{grid-template-columns:1fr}.out{grid-template-columns:1fr}h2{font-size:20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">◈ QUANT DESK</div>
+  <div class="crumb"><a href="/">Home</a> / <a href="/developers">Developers</a> / Liquidations API</div>
+  <h1>Liquidations API</h1>
+  <p class="lead">Forced-order data grouped by price and time, with long/short totals and venue context.</p>
+  
+  <section><h2>Endpoint</h2><pre>GET /liquidations?symbol=BTCUSDT&amp;minutes=1440&amp;limit=1</pre><p>Returns the buffer totals and the clustered rows used by the liquidation board.</p></section><section><h2>Example response</h2><pre>{
+  "symbol": "BTCUSDT",
+  "totals": {
+    "long_usd": 2289494593,
+    "short_usd": 5789880702,
+    "count": 6000
+  }
+}</pre></section><section><h2>Caveats</h2><p>Liquidation prints are venue-reported and can be delayed or incomplete. The remaining leverage is modelled, not published by the exchange. Always label estimates as estimates.</p></section>
+  
+  <div class="note">Every number on Quant Desk is recorded with a source and timestamp. Missing data is shown as missing, not filled in.</div>
+  <a class="cta" href="/">Open the terminal</a>
+  
+  <div class="related"><a href="/api">API overview</a><a href="/features/crypto-liquidation-heatmap">Liquidation feature</a><a href="/developers/funding-rates">Funding API</a></div>
+  <section class="faq"><h2>Frequently asked questions</h2><h3>Does this include every liquidation?</h3><p>It includes the public forced-order stream the venue exposes. Some venues batch or omit prints.</p><h3>Are the levels historical?</h3><p>The endpoint returns the recent buffer and clusters. Historical depth depends on the current retention window.</p><h3>Can I use this for a trading bot?</h3><p>API access is private beta. Contact us with the venues and cadence you need.</p></section>
+  <nav class="foot">
+    <a href="/features">Features</a>
+    <a href="/learn">Glossary</a>
+    <a href="/tools">Tools</a>
+    <a href="/developers">Developers</a>
+    <a href="/compare">Compare</a>
+    <a href="/platform">Platform</a>
+    <a href="/methodology">Methodology</a>
+    <a href="/">Terminal</a>
+  </nav>
+  <div class="meta">Last reviewed 2026-12-06 · Data and analytics only, not investment advice.</div>
+</div>
+<script src="/site-nav.js" defer></script>
+
+</body>
+</html>

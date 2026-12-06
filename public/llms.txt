@@ -29,3 +29,28 @@ Binance USD-M futures, Bybit linear, OKX SWAP, Coinbase spot, Deribit options, H
 
 ## Ownership and contact
 Owned by Tanue Alain Che; a family project built with his son in Norway. Contact: support@quantdeskterminal.com.
+
+## Features
+- [Features hub](https://quantdeskterminal.com/features): guides to liquidation heatmaps, CVD, funding, open interest, order flow, whales, options and RSI.
+- [Liquidation heatmap](https://quantdeskterminal.com/features/crypto-liquidation-heatmap)
+- [CVD chart](https://quantdeskterminal.com/features/cvd-chart)
+- [Cross-exchange funding](https://quantdeskterminal.com/features/cross-exchange-funding)
+- [Open interest](https://quantdeskterminal.com/features/open-interest)
+- [Order flow](https://quantdeskterminal.com/features/order-flow)
+- [Hyperliquid whales](https://quantdeskterminal.com/features/hyperliquid-whales)
+- [Crypto options](https://quantdeskterminal.com/features/crypto-options)
+- [AI market analysis](https://quantdeskterminal.com/features/ai-market-analysis)
+
+## Tools
+- [Tools hub](https://quantdeskterminal.com/tools): funding, basis, risk/reward, position size, liquidation and DCA calculators.
+
+## Developers
+- [Developer documentation](https://quantdeskterminal.com/developers): funding, liquidations, open interest and CVD endpoints.
+
+## Reports
+- [Data reports](https://quantdeskterminal.com/reports): recorded crypto derivatives snapshots.
+
+## Trust
+- [Authors](https://quantdeskterminal.com/authors/quant-desk)
+- [Editorial policy](https://quantdeskterminal.com/editorial-policy)
+- [Corrections](https://quantdeskterminal.com/corrections)

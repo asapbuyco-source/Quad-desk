@@ -7,6 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "build:mobile": "tsc -b && vite build --config vite.mobile.config.ts",
+    "seo:generate": "node scripts/generate-seo-pages.mjs",
+    "seo:indexnow": "node scripts/indexnow.mjs",
     "cap:sync": "npx cap sync android",
     "apk:debug": "cd android && gradlew.bat assembleDebug",
     "aab:release": "cd android && gradlew.bat bundleRelease",

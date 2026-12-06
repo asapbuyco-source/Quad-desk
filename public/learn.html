@@ -34,6 +34,9 @@
   dd{margin:4px 0 0;color:#a1a1aa}
   .faq{border-top:1px solid rgba(255,255,255,.08);margin-top:36px;padding-top:10px}
   .faq h3{font-size:16px;color:#fff;margin:22px 0 6px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+  .card{display:block;background:linear-gradient(180deg,rgba(24,24,27,.88),rgba(10,10,12,.8));border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:12px 14px}
+  .card:hover{border-color:rgba(59,130,246,.35);text-decoration:none}
   nav{margin-top:44px;padding-top:20px;border-top:1px solid rgba(255,255,255,.07);display:flex;gap:18px;flex-wrap:wrap;font-size:13px}
 </style>
 </head>
@@ -70,6 +73,20 @@
     <dd>US spot price (Coinbase) versus the offshore reference. A persistent premium suggests US buyers are bidding above global.</dd>
   </dl>
 
+  <h2>Deep dives</h2>
+  <div class="grid">
+    <a class="card" href="/learn/what-is-cvd"><strong style="color:#fff">What is CVD?</strong><span style="display:block;color:#a1a1aa;font-size:13px;margin-top:4px">Aggressive buying, selling and divergence.</span></a>
+    <a class="card" href="/learn/what-is-open-interest"><strong style="color:#fff">What is open interest?</strong><span style="display:block;color:#a1a1aa;font-size:13px;margin-top:4px">OI versus volume and the four combinations.</span></a>
+    <a class="card" href="/learn/funding-rate-explained"><strong style="color:#fff">Funding rate explained</strong><span style="display:block;color:#a1a1aa;font-size:13px;margin-top:4px">Who pays whom and how to annualise it.</span></a>
+    <a class="card" href="/learn/liquidation-cascade"><strong style="color:#fff">Liquidation cascade</strong><span style="display:block;color:#a1a1aa;font-size:13px;margin-top:4px">How forced closes chain into more forced closes.</span></a>
+    <a class="card" href="/learn/what-is-basis"><strong style="color:#fff">What is basis?</strong><span style="display:block;color:#a1a1aa;font-size:13px;margin-top:4px">Spot versus futures premium and carry.</span></a>
+    <a class="card" href="/learn/what-is-order-flow"><strong style="color:#fff">What is order flow?</strong><span style="display:block;color:#a1a1aa;font-size:13px;margin-top:4px">Aggressor side, impact and absorption.</span></a>
+    <a class="card" href="/learn/long-short-ratio"><strong style="color:#fff">Long/short ratio</strong><span style="display:block;color:#a1a1aa;font-size:13px;margin-top:4px">Accounts versus notional and crowded positioning.</span></a>
+    <a class="card" href="/learn/taker-buy-volume"><strong style="color:#fff">Taker buy volume</strong><span style="display:block;color:#a1a1aa;font-size:13px;margin-top:4px">The raw input behind CVD.</span></a>
+    <a class="card" href="/learn/perpetual-vs-spot"><strong style="color:#fff">Perpetual vs spot</strong><span style="display:block;color:#a1a1aa;font-size:13px;margin-top:4px">Funding, leverage and liquidation differences.</span></a>
+  </div>
+  <p><a href="/features">Explore all feature guides</a> or <a href="/tools">open the calculators</a>.</p>
+
   <div class="faq">
     <h2>Frequently asked questions</h2>
 
@@ -91,6 +108,9 @@
 
   <nav>
     <a href="/">Terminal</a>
+    <a href="/features">Features</a>
+    <a href="/tools">Tools</a>
+    <a href="/reports">Reports</a>
     <a href="/about">About</a>
     <a href="/privacy">Privacy</a>
     <a href="/terms">Terms</a>

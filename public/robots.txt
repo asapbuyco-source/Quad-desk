@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /api/
+Disallow: /status?*
 
 Sitemap: https://quantdeskterminal.com/sitemap.xml

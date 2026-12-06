@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Crypto liquidation heatmap: how to read forced-order clusters | Quant Desk</title>
+<meta name="description" content="A practical guide to crypto liquidation heatmaps: what the clusters mean, how they are built, and how to use Binance, Bybit and OKX forced-order data without overreacting." />
+<link rel="canonical" href="https://quantdeskterminal.com/features/crypto-liquidation-heatmap" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Crypto liquidation heatmap: how to read forced-order clusters | Quant Desk" />
+<meta property="og:description" content="A practical guide to crypto liquidation heatmaps: what the clusters mean, how they are built, and how to use Binance, Bybit and OKX forced-order data without overreacting." />
+<meta property="og:url" content="https://quantdeskterminal.com/features/crypto-liquidation-heatmap" />
+<meta property="og:image" content="https://quantdeskterminal.com/img/city-nyc.jpg" />
+<meta property="og:image:width" content="1600" />
+<meta property="og:image:height" content="900" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="robots" content="index, follow, max-image-preview:large" />
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://quantdeskterminal.com/features/crypto-liquidation-heatmap#page","url":"https://quantdeskterminal.com/features/crypto-liquidation-heatmap","name":"Crypto liquidation heatmap: how to read forced-order clusters | Quant Desk","description":"A practical guide to crypto liquidation heatmaps: what the clusters mean, how they are built, and how to use Binance, Bybit and OKX forced-order data without overreacting.","isPartOf":{"@type":"WebSite","name":"Quant Desk","url":"https://quantdeskterminal.com"},"dateModified":"2026-12-06"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://quantdeskterminal.com/"},{"@type":"ListItem","position":2,"name":"Features","item":"https://quantdeskterminal.com/features"},{"@type":"ListItem","position":3,"name":"Crypto liquidation heatmap, explained","item":"https://quantdeskterminal.com/features/crypto-liquidation-heatmap"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Are liquidation heatmaps accurate?","acceptedAnswer":{"@type":"Answer","text":"They are estimates. Actual forced orders are recorded, but the remaining leverage is modelled because exchanges do not publish every liquidation price. Treat the map as a probability surface."}},{"@type":"Question","name":"Which exchange has the best liquidation data?","acceptedAnswer":{"@type":"Answer","text":"Binance usually has the deepest perpetual volume, but OKX, Bybit and Hyperliquid add useful context. Cross-venue data is better than a single venue."}},{"@type":"Question","name":"Does a liquidation cluster mean price will reverse?","acceptedAnswer":{"@type":"Answer","text":"No. Forced orders can accelerate a move or mark its end. The order book, CVD and positioning decide the reaction."}}]}]}</script>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#09090b;color:#e4e4e7;font:16px/1.7 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:42px 20px 80px}
+a{color:#60a5fa;text-decoration:none}a:hover{text-decoration:underline}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:22px;font-weight:800;letter-spacing:.16em;font-size:11px;color:#fff}
+h1{font-size:36px;line-height:1.12;margin:0 0 10px;color:#fff;letter-spacing:-.02em}
+h2{font-size:22px;line-height:1.25;margin:36px 0 10px;color:#fff}
+h3{font-size:16px;margin:0 0 5px;color:#fff}
+p,li{color:#a1a1aa}
+.lead{font-size:17px;line-height:1.65;color:#d4d4d8;max-width:780px}
+.crumb{font:10px ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#52525b;margin-bottom:22px}
+.crumb a{color:#71717a}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:18px 0}
+.card{background:linear-gradient(180deg,rgba(24,24,27,.9),rgba(10,10,12,.85));border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:16px 18px}
+.card h3{font-size:15px}
+.card p{margin:0;font-size:13px}
+.card a{display:inline-block;margin-top:8px;font-size:12px;font-weight:700}
+.note{background:rgba(59,130,246,.07);border-left:2px solid #3b82f6;padding:10px 14px;color:#c7d2fe;font-size:14px;margin:18px 0}
+.warn{background:rgba(245,158,11,.07);border-left:2px solid #f59e0b;padding:10px 14px;color:#fde68a;font-size:13px;margin:18px 0}
+.cta{display:inline-block;background:#3b82f6;color:#fff;border-radius:9px;padding:11px 16px;font-weight:700;font-size:13px;margin:8px 8px 0 0}
+.cta.alt{background:#18181b;border:1px solid rgba(255,255,255,.15)}
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid rgba(255,255,255,.07);vertical-align:top}
+th{color:#fff;font-size:10px;text-transform:uppercase;letter-spacing:.07em}
+td:first-child{color:#e4e4e7}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+code{background:rgba(255,255,255,.06);padding:1px 5px;border-radius:4px;font-size:12px;color:#e4e4e7}
+pre{background:#0b0b0e;border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:14px;overflow:auto;font-size:12px;color:#d4d4d8}
+.formula{background:rgba(59,130,246,.06);border:1px solid rgba(59,130,246,.2);border-radius:10px;padding:12px 14px;font-family:ui-monospace,monospace;color:#dbeafe;font-size:13px}
+.faq{border-top:1px solid rgba(255,255,255,.08);margin-top:36px;padding-top:10px}
+.faq h2{font-size:18px}
+.faq h3{margin:20px 0 4px}
+.faq p{margin:0;font-size:14px}
+.related{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.related a{border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:7px 10px;font-size:12px;color:#c7d2fe}
+.related a:hover{background:rgba(59,130,246,.1);text-decoration:none}
+.tool{display:grid;grid-template-columns:1fr 1fr;gap:14px;background:linear-gradient(180deg,rgba(24,24,27,.9),rgba(10,10,12,.85));border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:18px;margin:18px 0}
+.tool label{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#a1a1aa;margin-bottom:5px}
+.tool input,.tool select{width:100%;background:#0b0b0e;border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:10px 11px;color:#fff;font:13px ui-monospace,monospace;outline:none}
+.tool input:focus{border-color:#3b82f6}
+.tool .full{grid-column:1/-1}
+.out{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:4px}
+.cell{background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.22);border-radius:10px;padding:10px 12px}
+.cell .k{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:#93c5fd}
+.cell .v{font:700 18px ui-monospace,monospace;color:#fff;margin-top:2px}
+nav.foot{margin-top:44px;padding-top:20px;border-top:1px solid rgba(255,255,255,.07);display:flex;gap:16px;flex-wrap:wrap;font-size:12px}
+.meta{font:10px ui-monospace,monospace;color:#52525b;margin-top:26px}
+@media(max-width:620px){h1{font-size:28px}.wrap{padding-top:28px}.tool{grid-template-columns:1fr}.out{grid-template-columns:1fr}h2{font-size:20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">◈ QUANT DESK</div>
+  <div class="crumb"><a href="/">Home</a> / <a href="/features">Features</a> / Crypto liquidation heatmap, explained</div>
+  <h1>Crypto liquidation heatmap, explained</h1>
+  <p class="lead">A liquidation heatmap shows where leveraged positions are likely to be forced out. It is a map of pressure, not a promise that price will go there.</p>
+  
+  <section><h2>What the heatmap is built from</h2><p>Liquidation data starts with public forced-order prints from Binance, Bybit, OKX and other venues. Quant Desk groups those prints by price and time, then keeps a rolling history so the clusters are visible as they form. The heatmap is a record of actual forced orders plus a model of where remaining leverage sits.</p><p>A bright cluster does not mean “price must go there.” It means that if price reaches that area, the market may meet a concentration of forced closes. The reaction still depends on the rest of the book.</p></section><section><h2>Long and short liquidations are different fuel</h2><p>Long liquidations create market sells. Short liquidations create market buys. A large long cluster below the current price is fuel for a downside flush; a large short cluster above is fuel for a squeeze. The useful question is not “which is bigger?” but “which side is closer to being triggered?”</p><p>Combine the map with open interest and funding. Rising open interest into a cluster means new leverage is still entering. Falling open interest means the positions are already leaving.</p></section><section><h2>How to use it without chasing</h2><ul><li>Mark the two or three nearest clusters, not every level.</li><li>Check whether open interest is rising or falling into the move.</li><li>Use the cluster as a scenario, not an entry signal.</li><li>Put the stop outside the noise, then size from the stop.</li></ul><p>Quant Desk keeps the liquidation board next to funding, positioning and CVD so the cluster has context.</p></section>
+  
+  <div class="note">Every number on Quant Desk is recorded with a source and timestamp. Missing data is shown as missing, not filled in.</div>
+  <a class="cta" href="/">Open the terminal</a>
+  
+  <div class="related"><a href="/features/long-short-ratio">Long/short ratio</a><a href="/features/cross-exchange-funding">Cross-exchange funding</a><a href="/tools/liq-calc">Liquidation calculator</a><a href="/learn/liquidation-cascade">What is a liquidation cascade?</a></div>
+  <section class="faq"><h2>Frequently asked questions</h2><h3>Are liquidation heatmaps accurate?</h3><p>They are estimates. Actual forced orders are recorded, but the remaining leverage is modelled because exchanges do not publish every liquidation price. Treat the map as a probability surface.</p><h3>Which exchange has the best liquidation data?</h3><p>Binance usually has the deepest perpetual volume, but OKX, Bybit and Hyperliquid add useful context. Cross-venue data is better than a single venue.</p><h3>Does a liquidation cluster mean price will reverse?</h3><p>No. Forced orders can accelerate a move or mark its end. The order book, CVD and positioning decide the reaction.</p></section>
+  <nav class="foot">
+    <a href="/features">Features</a>
+    <a href="/learn">Glossary</a>
+    <a href="/tools">Tools</a>
+    <a href="/developers">Developers</a>
+    <a href="/compare">Compare</a>
+    <a href="/platform">Platform</a>
+    <a href="/methodology">Methodology</a>
+    <a href="/">Terminal</a>
+  </nav>
+  <div class="meta">Last reviewed 2026-12-06 · Data and analytics only, not investment advice.</div>
+</div>
+<script src="/site-nav.js" defer></script>
+
+</body>
+</html>

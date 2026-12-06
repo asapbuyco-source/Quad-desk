@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>CVD chart for crypto: cumulative volume delta across venues | Quant Desk</title>
+<meta name="description" content="Learn how a CVD chart works, how to read divergence and absorption, and why cross-venue cumulative volume delta is more useful than a single exchange." />
+<link rel="canonical" href="https://quantdeskterminal.com/features/cvd-chart" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="CVD chart for crypto: cumulative volume delta across venues | Quant Desk" />
+<meta property="og:description" content="Learn how a CVD chart works, how to read divergence and absorption, and why cross-venue cumulative volume delta is more useful than a single exchange." />
+<meta property="og:url" content="https://quantdeskterminal.com/features/cvd-chart" />
+<meta property="og:image" content="https://quantdeskterminal.com/img/city-nyc.jpg" />
+<meta property="og:image:width" content="1600" />
+<meta property="og:image:height" content="900" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="robots" content="index, follow, max-image-preview:large" />
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://quantdeskterminal.com/features/cvd-chart#page","url":"https://quantdeskterminal.com/features/cvd-chart","name":"CVD chart for crypto: cumulative volume delta across venues | Quant Desk","description":"Learn how a CVD chart works, how to read divergence and absorption, and why cross-venue cumulative volume delta is more useful than a single exchange.","isPartOf":{"@type":"WebSite","name":"Quant Desk","url":"https://quantdeskterminal.com"},"dateModified":"2026-12-06"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://quantdeskterminal.com/"},{"@type":"ListItem","position":2,"name":"Features","item":"https://quantdeskterminal.com/features"},{"@type":"ListItem","position":3,"name":"CVD chart: who is actually crossing the spread","item":"https://quantdeskterminal.com/features/cvd-chart"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is CVD in crypto?","acceptedAnswer":{"@type":"Answer","text":"CVD is cumulative volume delta: the running difference between aggressive buy and sell volume. It is a record of taker flow, not total volume."}},{"@type":"Question","name":"Is CVD bullish or bearish?","acceptedAnswer":{"@type":"Answer","text":"Rising CVD means buyers are more aggressive. Falling CVD means sellers are. The context — price, open interest and the book — decides whether that matters."}},{"@type":"Question","name":"Why use cross-venue CVD?","acceptedAnswer":{"@type":"Answer","text":"A single venue can be distorted by market makers, basis trades or a local crowd. Multiple tapes show whether the move is broad or venue-specific."}}]}]}</script>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#09090b;color:#e4e4e7;font:16px/1.7 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:42px 20px 80px}
+a{color:#60a5fa;text-decoration:none}a:hover{text-decoration:underline}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:22px;font-weight:800;letter-spacing:.16em;font-size:11px;color:#fff}
+h1{font-size:36px;line-height:1.12;margin:0 0 10px;color:#fff;letter-spacing:-.02em}
+h2{font-size:22px;line-height:1.25;margin:36px 0 10px;color:#fff}
+h3{font-size:16px;margin:0 0 5px;color:#fff}
+p,li{color:#a1a1aa}
+.lead{font-size:17px;line-height:1.65;color:#d4d4d8;max-width:780px}
+.crumb{font:10px ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#52525b;margin-bottom:22px}
+.crumb a{color:#71717a}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:18px 0}
+.card{background:linear-gradient(180deg,rgba(24,24,27,.9),rgba(10,10,12,.85));border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:16px 18px}
+.card h3{font-size:15px}
+.card p{margin:0;font-size:13px}
+.card a{display:inline-block;margin-top:8px;font-size:12px;font-weight:700}
+.note{background:rgba(59,130,246,.07);border-left:2px solid #3b82f6;padding:10px 14px;color:#c7d2fe;font-size:14px;margin:18px 0}
+.warn{background:rgba(245,158,11,.07);border-left:2px solid #f59e0b;padding:10px 14px;color:#fde68a;font-size:13px;margin:18px 0}
+.cta{display:inline-block;background:#3b82f6;color:#fff;border-radius:9px;padding:11px 16px;font-weight:700;font-size:13px;margin:8px 8px 0 0}
+.cta.alt{background:#18181b;border:1px solid rgba(255,255,255,.15)}
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid rgba(255,255,255,.07);vertical-align:top}
+th{color:#fff;font-size:10px;text-transform:uppercase;letter-spacing:.07em}
+td:first-child{color:#e4e4e7}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+code{background:rgba(255,255,255,.06);padding:1px 5px;border-radius:4px;font-size:12px;color:#e4e4e7}
+pre{background:#0b0b0e;border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:14px;overflow:auto;font-size:12px;color:#d4d4d8}
+.formula{background:rgba(59,130,246,.06);border:1px solid rgba(59,130,246,.2);border-radius:10px;padding:12px 14px;font-family:ui-monospace,monospace;color:#dbeafe;font-size:13px}
+.faq{border-top:1px solid rgba(255,255,255,.08);margin-top:36px;padding-top:10px}
+.faq h2{font-size:18px}
+.faq h3{margin:20px 0 4px}
+.faq p{margin:0;font-size:14px}
+.related{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.related a{border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:7px 10px;font-size:12px;color:#c7d2fe}
+.related a:hover{background:rgba(59,130,246,.1);text-decoration:none}
+.tool{display:grid;grid-template-columns:1fr 1fr;gap:14px;background:linear-gradient(180deg,rgba(24,24,27,.9),rgba(10,10,12,.85));border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:18px;margin:18px 0}
+.tool label{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#a1a1aa;margin-bottom:5px}
+.tool input,.tool select{width:100%;background:#0b0b0e;border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:10px 11px;color:#fff;font:13px ui-monospace,monospace;outline:none}
+.tool input:focus{border-color:#3b82f6}
+.tool .full{grid-column:1/-1}
+.out{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:4px}
+.cell{background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.22);border-radius:10px;padding:10px 12px}
+.cell .k{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:#93c5fd}
+.cell .v{font:700 18px ui-monospace,monospace;color:#fff;margin-top:2px}
+nav.foot{margin-top:44px;padding-top:20px;border-top:1px solid rgba(255,255,255,.07);display:flex;gap:16px;flex-wrap:wrap;font-size:12px}
+.meta{font:10px ui-monospace,monospace;color:#52525b;margin-top:26px}
+@media(max-width:620px){h1{font-size:28px}.wrap{padding-top:28px}.tool{grid-template-columns:1fr}.out{grid-template-columns:1fr}h2{font-size:20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">◈ QUANT DESK</div>
+  <div class="crumb"><a href="/">Home</a> / <a href="/features">Features</a> / CVD chart: who is actually crossing the spread</div>
+  <h1>CVD chart: who is actually crossing the spread</h1>
+  <p class="lead">Cumulative volume delta tracks the difference between aggressive buying and aggressive selling. It answers a simple question: who is taking liquidity, and is it working?</p>
+  
+  <section><h2>How CVD is calculated</h2><p>Each executed trade is classified by aggressor side. A market buy that lifts the ask adds volume; a market sell that hits the bid subtracts it. CVD is the running total. The absolute number matters less than the slope and the divergence from price.</p><div class="formula">delta = taker buy volume − taker sell volume<br/>CVD = running sum of delta</div></section><section><h2>Divergence is the signal to investigate</h2><p>Price making a new high while CVD makes a lower high means aggressive buying is fading. Price making a new low while CVD makes a higher low means sellers are losing conviction. Neither is an automatic reversal. They are reasons to look at the book, funding and positioning.</p><p>Cross-venue CVD adds important context. Binance perp flow can be dominated by basis traders or market makers, while Coinbase spot flow may show US buyers. If the two disagree, the reason matters.</p></section><section><h2>Absorption: heavy flow, little movement</h2><p>Large aggressive buying with little price movement means someone is absorbing the orders. That can be a large seller, a market maker or a passive hedge. The same is true in reverse. Quant Desk pairs CVD with price impact so absorption is visible instead of guessed.</p></section>
+  
+  <div class="note">Every number on Quant Desk is recorded with a source and timestamp. Missing data is shown as missing, not filled in.</div>
+  <a class="cta" href="/">Open the terminal</a>
+  
+  <div class="related"><a href="/features/order-flow">Order flow</a><a href="/learn/what-is-cvd">What is CVD?</a><a href="/features/open-interest">Open interest</a><a href="/platform">See the platform</a></div>
+  <section class="faq"><h2>Frequently asked questions</h2><h3>What is CVD in crypto?</h3><p>CVD is cumulative volume delta: the running difference between aggressive buy and sell volume. It is a record of taker flow, not total volume.</p><h3>Is CVD bullish or bearish?</h3><p>Rising CVD means buyers are more aggressive. Falling CVD means sellers are. The context — price, open interest and the book — decides whether that matters.</p><h3>Why use cross-venue CVD?</h3><p>A single venue can be distorted by market makers, basis trades or a local crowd. Multiple tapes show whether the move is broad or venue-specific.</p></section>
+  <nav class="foot">
+    <a href="/features">Features</a>
+    <a href="/learn">Glossary</a>
+    <a href="/tools">Tools</a>
+    <a href="/developers">Developers</a>
+    <a href="/compare">Compare</a>
+    <a href="/platform">Platform</a>
+    <a href="/methodology">Methodology</a>
+    <a href="/">Terminal</a>
+  </nav>
+  <div class="meta">Last reviewed 2026-12-06 · Data and analytics only, not investment advice.</div>
+</div>
+<script src="/site-nav.js" defer></script>
+
+</body>
+</html>

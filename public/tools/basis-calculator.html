@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Basis calculator: spot vs futures premium | Quant Desk</title>
+<meta name="description" content="Calculate crypto basis, annualised basis and the implied carry between spot and futures or perpetuals. Free calculator with worked examples." />
+<link rel="canonical" href="https://quantdeskterminal.com/tools/basis-calculator" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Basis calculator: spot vs futures premium | Quant Desk" />
+<meta property="og:description" content="Calculate crypto basis, annualised basis and the implied carry between spot and futures or perpetuals. Free calculator with worked examples." />
+<meta property="og:url" content="https://quantdeskterminal.com/tools/basis-calculator" />
+<meta property="og:image" content="https://quantdeskterminal.com/img/city-nyc.jpg" />
+<meta property="og:image:width" content="1600" />
+<meta property="og:image:height" content="900" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="robots" content="index, follow, max-image-preview:large" />
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://quantdeskterminal.com/tools/basis-calculator#page","url":"https://quantdeskterminal.com/tools/basis-calculator","name":"Basis calculator: spot vs futures premium | Quant Desk","description":"Calculate crypto basis, annualised basis and the implied carry between spot and futures or perpetuals. Free calculator with worked examples.","isPartOf":{"@type":"WebSite","name":"Quant Desk","url":"https://quantdeskterminal.com"},"dateModified":"2026-12-06"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://quantdeskterminal.com/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://quantdeskterminal.com/tools"},{"@type":"ListItem","position":3,"name":"Basis calculator","item":"https://quantdeskterminal.com/tools/basis-calculator"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is annualised basis?","acceptedAnswer":{"@type":"Answer","text":"The basis converted to a yearly percentage, so contracts with different expiries can be compared."}},{"@type":"Question","name":"Can basis be negative?","acceptedAnswer":{"@type":"Answer","text":"Yes. It means the derivative trades below spot, often during stress or heavy hedging."}},{"@type":"Question","name":"Is basis the same as funding?","acceptedAnswer":{"@type":"Answer","text":"No. Basis is a price gap; funding is a periodic payment. They influence each other but are not the same."}}]},{"@type":"HowTo","name":"Basis calculator","description":"Calculate crypto basis, annualised basis and the implied carry between spot and futures or perpetuals. Free calculator with worked examples.","step":[{"@type":"HowToStep","position":1,"name":"The formula","text":"basis = futures − spot basis % = basis / spot × 100 annualised = (1 + basis%)^(365 / days) − 1 For a perpetual there is no expiry, so treat the annualised field as unavailable and use funding instead."},{"@type":"HowToStep","position":2,"name":"What basis tells you","text":"Positive basis often means leveraged longs are paying for exposure. Negative basis can signal stress or heavy hedging. The sign matters less than the trend and the funding that sits beside it."},{"@type":"HowToStep","position":3,"name":"Carry is not free","text":"A cash-and-carry trade needs both legs, margin, fees and a plan for convergence. The basis can widen before it narrows, and the short leg can be liquidated."}]}]}</script>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#09090b;color:#e4e4e7;font:16px/1.7 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:42px 20px 80px}
+a{color:#60a5fa;text-decoration:none}a:hover{text-decoration:underline}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:22px;font-weight:800;letter-spacing:.16em;font-size:11px;color:#fff}
+h1{font-size:36px;line-height:1.12;margin:0 0 10px;color:#fff;letter-spacing:-.02em}
+h2{font-size:22px;line-height:1.25;margin:36px 0 10px;color:#fff}
+h3{font-size:16px;margin:0 0 5px;color:#fff}
+p,li{color:#a1a1aa}
+.lead{font-size:17px;line-height:1.65;color:#d4d4d8;max-width:780px}
+.crumb{font:10px ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#52525b;margin-bottom:22px}
+.crumb a{color:#71717a}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:18px 0}
+.card{background:linear-gradient(180deg,rgba(24,24,27,.9),rgba(10,10,12,.85));border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:16px 18px}
+.card h3{font-size:15px}
+.card p{margin:0;font-size:13px}
+.card a{display:inline-block;margin-top:8px;font-size:12px;font-weight:700}
+.note{background:rgba(59,130,246,.07);border-left:2px solid #3b82f6;padding:10px 14px;color:#c7d2fe;font-size:14px;margin:18px 0}
+.warn{background:rgba(245,158,11,.07);border-left:2px solid #f59e0b;padding:10px 14px;color:#fde68a;font-size:13px;margin:18px 0}
+.cta{display:inline-block;background:#3b82f6;color:#fff;border-radius:9px;padding:11px 16px;font-weight:700;font-size:13px;margin:8px 8px 0 0}
+.cta.alt{background:#18181b;border:1px solid rgba(255,255,255,.15)}
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid rgba(255,255,255,.07);vertical-align:top}
+th{color:#fff;font-size:10px;text-transform:uppercase;letter-spacing:.07em}
+td:first-child{color:#e4e4e7}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+code{background:rgba(255,255,255,.06);padding:1px 5px;border-radius:4px;font-size:12px;color:#e4e4e7}
+pre{background:#0b0b0e;border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:14px;overflow:auto;font-size:12px;color:#d4d4d8}
+.formula{background:rgba(59,130,246,.06);border:1px solid rgba(59,130,246,.2);border-radius:10px;padding:12px 14px;font-family:ui-monospace,monospace;color:#dbeafe;font-size:13px}
+.faq{border-top:1px solid rgba(255,255,255,.08);margin-top:36px;padding-top:10px}
+.faq h2{font-size:18px}
+.faq h3{margin:20px 0 4px}
+.faq p{margin:0;font-size:14px}
+.related{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.related a{border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:7px 10px;font-size:12px;color:#c7d2fe}
+.related a:hover{background:rgba(59,130,246,.1);text-decoration:none}
+.tool{display:grid;grid-template-columns:1fr 1fr;gap:14px;background:linear-gradient(180deg,rgba(24,24,27,.9),rgba(10,10,12,.85));border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:18px;margin:18px 0}
+.tool label{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#a1a1aa;margin-bottom:5px}
+.tool input,.tool select{width:100%;background:#0b0b0e;border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:10px 11px;color:#fff;font:13px ui-monospace,monospace;outline:none}
+.tool input:focus{border-color:#3b82f6}
+.tool .full{grid-column:1/-1}
+.out{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:4px}
+.cell{background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.22);border-radius:10px;padding:10px 12px}
+.cell .k{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:#93c5fd}
+.cell .v{font:700 18px ui-monospace,monospace;color:#fff;margin-top:2px}
+nav.foot{margin-top:44px;padding-top:20px;border-top:1px solid rgba(255,255,255,.07);display:flex;gap:16px;flex-wrap:wrap;font-size:12px}
+.meta{font:10px ui-monospace,monospace;color:#52525b;margin-top:26px}
+@media(max-width:620px){h1{font-size:28px}.wrap{padding-top:28px}.tool{grid-template-columns:1fr}.out{grid-template-columns:1fr}h2{font-size:20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">◈ QUANT DESK</div>
+  <div class="crumb"><a href="/">Home</a> / <a href="/tools">Tools</a> / Basis calculator</div>
+  <h1>Basis calculator</h1>
+  <p class="lead">Basis is the gap between a derivative and spot. Enter both prices to see the percentage and annualised premium.</p>
+  
+  <section><h2>The formula</h2><div class="formula">basis = futures − spot<br/>basis % = basis / spot × 100<br/>annualised = (1 + basis%)^(365 / days) − 1</div><p>For a perpetual there is no expiry, so treat the annualised field as unavailable and use funding instead.</p></section><section><h2>What basis tells you</h2><p>Positive basis often means leveraged longs are paying for exposure. Negative basis can signal stress or heavy hedging. The sign matters less than the trend and the funding that sits beside it.</p></section><section><h2>Carry is not free</h2><p>A cash-and-carry trade needs both legs, margin, fees and a plan for convergence. The basis can widen before it narrows, and the short leg can be liquidated.</p></section>
+  <div class="tool">
+  <div><label>Spot price</label><input id="spot" type="number" min="0" step="any" value="60000" /></div>
+  <div><label>Futures or perp price</label><input id="fut" type="number" min="0" step="any" value="60600" /></div>
+  <div><label>Days to expiry (0 for perp)</label><input id="days" type="number" min="0" step="1" value="30" /></div>
+  <div><label>Contract multiplier (optional)</label><input id="mult" type="number" min="0" step="any" value="1" /></div>
+  <div class="out">
+    <div class="cell"><div class="k">Basis</div><div class="v" id="oBasis">—</div></div>
+    <div class="cell"><div class="k">Basis %</div><div class="v" id="oPct">—</div></div>
+    <div class="cell"><div class="k">Annualised</div><div class="v" id="oApr">—</div></div>
+  </div>
+  <div class="full warn">A positive basis means the derivative trades above spot. Negative means below. This is a price relationship, not a guaranteed arbitrage.</div>
+</div>
+  <div class="note">Every number on Quant Desk is recorded with a source and timestamp. Missing data is shown as missing, not filled in.</div>
+  <a class="cta" href="/">Open the terminal</a>
+  
+  <div class="related"><a href="/learn/what-is-basis">What is basis?</a><a href="/features/cross-exchange-funding">Funding rates</a><a href="/learn/perpetual-vs-spot">Perpetual vs spot</a></div>
+  <section class="faq"><h2>Frequently asked questions</h2><h3>What is annualised basis?</h3><p>The basis converted to a yearly percentage, so contracts with different expiries can be compared.</p><h3>Can basis be negative?</h3><p>Yes. It means the derivative trades below spot, often during stress or heavy hedging.</p><h3>Is basis the same as funding?</h3><p>No. Basis is a price gap; funding is a periodic payment. They influence each other but are not the same.</p></section>
+  <nav class="foot">
+    <a href="/features">Features</a>
+    <a href="/learn">Glossary</a>
+    <a href="/tools">Tools</a>
+    <a href="/developers">Developers</a>
+    <a href="/compare">Compare</a>
+    <a href="/platform">Platform</a>
+    <a href="/methodology">Methodology</a>
+    <a href="/">Terminal</a>
+  </nav>
+  <div class="meta">Last reviewed 2026-12-06 · Data and analytics only, not investment advice.</div>
+</div>
+<script src="/site-nav.js" defer></script>
+<script>
+  const $ = id => document.getElementById(id);
+  function calc(){
+    const spot=+$('spot').value||0, fut=+$('fut').value||0, days=+$('days').value||0, mult=+$('mult').value||1;
+    const diff=(fut-spot)*mult, pct=spot>0?diff/spot*100:0;
+    $('oBasis').textContent=(diff>=0?'+':'')+diff.toFixed(2);
+    $('oPct').textContent=(pct>=0?'+':'')+pct.toFixed(3)+'%';
+    $('oApr').textContent=days>0?((Math.pow(1+pct/100,365/days)-1)*100).toFixed(2)+'%':'—';
+  }
+  document.querySelectorAll('#spot,#fut,#days,#mult').forEach(el=>el.addEventListener('input',calc));
+  calc();
+</script>
+</body>
+</html>

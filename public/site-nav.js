@@ -4,16 +4,19 @@
   var links = [
     { href: '/', label: 'Terminal' },
     { href: '/platform', label: 'Platform' },
+    { href: '/features', label: 'Features' },
+    { href: '/learn', label: 'Glossary' },
+    { href: '/tools', label: 'Tools' },
+    { href: '/developers', label: 'Developers' },
     { href: '/compare', label: 'Compare' },
     { href: '/institutional', label: 'Institutional' },
     { href: '/api', label: 'API' },
     { href: '/blog', label: 'Blog' },
+    { href: '/reports', label: 'Reports' },
     { href: '/newsletter', label: 'Newsletter' },
     { href: '/locations', label: 'Locations' },
     { href: '/about', label: 'About' },
-    { href: '/contact', label: 'Contact' },
-    { href: '/learn', label: 'Learn' },
-    { href: '/tools/position-size', label: 'Tools' }
+    { href: '/contact', label: 'Contact' }
   ];
 
   var path = (location.pathname || '/').replace(/\/+$/, '') || '/';

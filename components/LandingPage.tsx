@@ -93,6 +93,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onEnter }) => {
                 </div>
                 <div className="hidden md:flex gap-8 text-xs font-mono text-zinc-400">
                     <a href="/platform" className="hover:text-white transition-colors">PLATFORM</a>
+                    <a href="/features" className="hover:text-white transition-colors">FEATURES</a>
                     <a href="/institutional" className="hover:text-white transition-colors">INSTITUTIONAL</a>
                     <a href="/api" className="hover:text-white transition-colors">API</a>
                     <a href="/blog" className="hover:text-white transition-colors">BLOG</a>
@@ -555,6 +556,11 @@ const LandingPage: React.FC<LandingPageProps> = ({ onEnter }) => {
                     </div>
                     <div className="flex flex-wrap justify-center gap-6 text-xs text-zinc-600 font-mono">
                         <a href="/platform" className="hover:text-zinc-300 transition-colors">PLATFORM</a>
+                        <a href="/features" className="hover:text-zinc-300 transition-colors">FEATURES</a>
+                        <a href="/learn" className="hover:text-zinc-300 transition-colors">GLOSSARY</a>
+                        <a href="/tools" className="hover:text-zinc-300 transition-colors">TOOLS</a>
+                        <a href="/developers" className="hover:text-zinc-300 transition-colors">DEVELOPERS</a>
+                        <a href="/reports" className="hover:text-zinc-300 transition-colors">REPORTS</a>
                         <a href="/compare" className="hover:text-zinc-300 transition-colors">COMPARE</a>
                         <a href="/institutional" className="hover:text-zinc-300 transition-colors">INSTITUTIONAL</a>
                         <a href="/api" className="hover:text-zinc-300 transition-colors">API</a>
