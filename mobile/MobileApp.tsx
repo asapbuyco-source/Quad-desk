@@ -10,6 +10,7 @@ import MobileLockedPage from './MobileLockedPage';
 import MobileSubscribeModal from './MobileSubscribeModal';
 import MobileOnboarding from './MobileOnboarding';
 import MobileAuth from './MobileAuth';
+import MobileAlertWatcher from './MobileAlertWatcher';
 import { PAGE_TIERS, canAccess } from './access';
 import {
   FREE_PLAN, clearLocalPlan, getCustomerPlan, identifyBilling, initBilling, localPlan, restore,
@@ -366,6 +367,8 @@ const MobileApp: React.FC = () => {
         initialEmail={user?.email || ''}
         onClose={() => setAuthOpen(false)}
       />
+
+      <MobileAlertWatcher />
     </div>
   );
 };

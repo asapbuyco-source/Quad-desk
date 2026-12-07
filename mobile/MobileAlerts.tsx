@@ -1,59 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowUp, Bell, BellRing, Loader2, Plus, Trash2 } from 'lucide-react';
 import { getJson } from './api';
+import {
+  readAlerts, requestAlertPermission, saveAlerts,
+  type AlertDirection, type PriceAlert,
+} from './alerts';
 
-type Direction = 'above' | 'below';
-
-interface PriceAlert {
-  id: string;
-  symbol: string;
-  direction: Direction;
-  price: number;
-  createdAt: number;
-  triggeredAt?: number;
-}
-
-const KEY = 'qdm.alerts.v1';
 const SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'DOGEUSDT'];
-
-function readAlerts(): PriceAlert[] {
-  try {
-    const raw = JSON.parse(localStorage.getItem(KEY) || '[]');
-    return Array.isArray(raw) ? raw : [];
-  } catch { return []; }
-}
-
-function saveAlerts(alerts: PriceAlert[]) {
-  try { localStorage.setItem(KEY, JSON.stringify(alerts)); } catch { /* ignore */ }
-}
-
-async function notify(title: string, body: string) {
-  try {
-    const { LocalNotifications } = await import('@capacitor/local-notifications');
-    let perm = await LocalNotifications.checkPermissions();
-    if (perm.display !== 'granted') perm = await LocalNotifications.requestPermissions();
-    if (perm.display === 'granted') {
-      await LocalNotifications.schedule({
-        notifications: [{
-          id: Math.floor(Math.random() * 2_000_000_000),
-          title,
-          body,
-          schedule: { at: new Date(Date.now() + 500) },
-        }],
-      });
-      return;
-    }
-  } catch { /* fall through to browser notification */ }
-  try {
-    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-      new Notification(title, { body });
-    }
-  } catch { /* ignore */ }
-}
 
 const MobileAlerts: React.FC<{ symbol: string; onBack?: () => void }> = ({ symbol, onBack }) => {
   const [alerts, setAlerts] = useState<PriceAlert[]>(readAlerts);
-  const [form, setForm] = useState<{ symbol: string; direction: Direction; price: string }>({
+  const [form, setForm] = useState<{ symbol: string; direction: AlertDirection; price: string }>({
     symbol, direction: 'above', price: '',
   });
   const [busy, setBusy] = useState(false);
@@ -65,48 +22,11 @@ const MobileAlerts: React.FC<{ symbol: string; onBack?: () => void }> = ({ symbo
   const active = useMemo(() => alerts.filter(a => !a.triggeredAt), [alerts]);
   const triggered = useMemo(() => alerts.filter(a => a.triggeredAt), [alerts]);
 
-  const checkPrices = async () => {
-    const symbols = [...new Set(alerts.filter(a => !a.triggeredAt).map(a => a.symbol))];
-    if (!symbols.length) return;
-    const next: Record<string, number> = { ...prices };
-    await Promise.all(symbols.map(async s => {
-      try {
-        const live = await getJson<any>(`/live-market?symbol=${s}`, { ttlMs: 12000, timeoutMs: 15000 });
-        const p = Number(live?.venues?.binance_perp?.price || live?.venues?.binance_spot?.price || 0);
-        if (p > 0) next[s] = p;
-      } catch { /* keep last */ }
-    }));
-    setPrices(next);
-
-    const hits: PriceAlert[] = [];
-    const updated = alerts.map(a => {
-      if (a.triggeredAt) return a;
-      const p = next[a.symbol];
-      if (!p) return a;
-      const hit = a.direction === 'above' ? p >= a.price : p <= a.price;
-      if (!hit) return a;
-      const done = { ...a, triggeredAt: Date.now() };
-      hits.push(done);
-      return done;
-    });
-    if (hits.length) {
-      setAlerts(updated);
-      saveAlerts(updated);
-      hits.forEach(h => {
-        notify(
-          `${h.symbol.replace('USDT', '')} ${h.direction} ${h.price}`,
-          `Price is now ${next[h.symbol]?.toLocaleString(undefined, { maximumFractionDigits: 2 })}`,
-        );
-      });
-    }
-  };
-
   useEffect(() => {
-    checkPrices();
-    const id = setInterval(checkPrices, 20000);
-    return () => clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [alerts]);
+    const reload = () => setAlerts(readAlerts());
+    window.addEventListener('qdm-alert-triggered', reload);
+    return () => window.removeEventListener('qdm-alert-triggered', reload);
+  }, []);
 
   const loadPrice = async (s: string) => {
     try {
@@ -134,6 +54,7 @@ const MobileAlerts: React.FC<{ symbol: string; onBack?: () => void }> = ({ symbo
       const perm = await LocalNotifications.checkPermissions();
       if (perm.display !== 'granted') await LocalNotifications.requestPermissions();
     } catch { /* browser fallback */ }
+    requestAlertPermission();
 
     const next: PriceAlert[] = [{
       id: `a-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -209,7 +130,7 @@ const MobileAlerts: React.FC<{ symbol: string; onBack?: () => void }> = ({ symbo
         </div>
 
         <div className="mt-3 grid grid-cols-2 gap-2">
-          {(['above', 'below'] as Direction[]).map(d => (
+          {(['above', 'below'] as AlertDirection[]).map(d => (
             <button
               key={d}
               onClick={() => setForm(f => ({ ...f, direction: d }))}
