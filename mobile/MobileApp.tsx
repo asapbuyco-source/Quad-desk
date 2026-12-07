@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { Activity, BarChart2, Bell, CandlestickChart, LayoutGrid, Loader2, Sparkles } from 'lucide-react';
+import { Activity, Bell, CandlestickChart, LayoutDashboard, Loader2, Menu, Sparkles } from 'lucide-react';
 import { StatusBar, Style } from '@capacitor/status-bar';
+import MobileDesk from './MobileDesk';
 import MobileChat from './MobileChat';
 import MobileChart from './MobileChart';
 import MobileMarket from './MobileMarket';
@@ -36,7 +37,7 @@ const MobileSettings = lazy(() => import('./MobileSettings'));
 const MobileRisk = lazy(() => import('./MobileRisk'));
 
 type Tab =
-  | 'ai' | 'chart' | 'market' | 'cvd' | 'alerts' | 'more' | 'plans'
+  | 'desk' | 'ai' | 'chart' | 'market' | 'cvd' | 'alerts' | 'more' | 'plans'
   | 'liquidations' | 'funding' | 'positioning' | 'screener' | 'whales' | 'markets' | 'intel'
   | 'macro' | 'strategy' | 'ulis' | 'risk' | 'settings';
 
@@ -53,6 +54,7 @@ const MobileApp: React.FC = () => {
   const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
   const shot = params.get('screenshot');
   const initialTab: Tab =
+    shot === 'ai' ? 'ai' :
     shot === 'market' ? 'market' :
     shot === 'chart' ? 'chart' :
     shot === 'cvd' ? 'cvd' :
@@ -70,7 +72,7 @@ const MobileApp: React.FC = () => {
     shot === 'ulis' ? 'ulis' :
     shot === 'risk' ? 'risk' :
     shot === 'settings' ? 'settings' :
-    shot === 'more' ? 'more' : 'ai';
+    shot === 'more' ? 'more' : 'desk';
   const [tab, setTab] = useState<Tab>(initialTab);
   const [symbol, setSymbol] = useState('BTCUSDT');
   const [plan, setPlan] = useState<PlanState>(localPlan());
@@ -193,7 +195,7 @@ const MobileApp: React.FC = () => {
 
   const back = () => setTab('more');
   const morePages: Tab[] = ['more', 'plans', 'liquidations', 'funding', 'positioning', 'screener', 'whales', 'markets', 'intel', 'macro', 'strategy', 'ulis', 'risk', 'settings'];
-  const navActive = morePages.includes(tab) ? 'more' : tab;
+  const navActive = morePages.includes(tab) ? 'more' : tab === 'cvd' ? 'desk' : tab;
 
   const finishOnboarding = (goPlans = false) => {
     try { localStorage.setItem('qdm.onboarded.v1', '1'); } catch { /* ignore */ }
@@ -275,6 +277,7 @@ const MobileApp: React.FC = () => {
 
       <main className="min-h-0 flex-1">
         <Suspense fallback={<div className="flex h-full items-center justify-center"><Loader2 size={20} className="animate-spin text-brand-accent" /></div>}>
+          {tab === 'desk' && <MobileDesk symbol={symbol} onAskAI={askAI} onOpen={t => setTab(t)} />}
           {tab === 'ai' && <MobileChat symbol={symbol} plan={plan} seed={seed} onUpgrade={() => setTab('plans')} />}
           {tab === 'chart' && <MobileChart symbol={symbol} plan={plan} onAskAI={askAI} onUpgrade={() => { setSubscribeContext('Chart AI read'); setSubscribeOpen(true); }} onOpenRisk={() => setTab('risk')} />}
           {tab === 'market' && <MobileMarket symbol={symbol} />}
@@ -330,11 +333,11 @@ const MobileApp: React.FC = () => {
       <nav className="shrink-0 border-t border-white/5 bg-[#09090b]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
         <div className="grid grid-cols-5">
           {([
+            { id: 'desk', label: 'Desk', icon: <LayoutDashboard size={17} /> },
             { id: 'ai', label: 'AI', icon: <Sparkles size={17} /> },
             { id: 'chart', label: 'Chart', icon: <CandlestickChart size={17} /> },
             { id: 'market', label: 'Market', icon: <Activity size={17} /> },
-            { id: 'cvd', label: 'CVD', icon: <BarChart2 size={17} /> },
-            { id: 'more', label: 'More', icon: <LayoutGrid size={17} /> },
+            { id: 'more', label: 'More', icon: <Menu size={17} /> },
           ] as { id: Tab; label: string; icon: React.ReactNode }[]).map(item => (
             <button
               key={item.id}

@@ -2,12 +2,12 @@ import React, { useState } from 'react';
 import {
   Bell, BrainCircuit, Calculator, CandlestickChart, CreditCard, ExternalLink, Flame, Gauge, Globe2,
   Landmark, Layers, LockKeyhole, LogIn, LogOut, Radio, RotateCcw, Search, Settings, Sparkles,
-  Thermometer, Users, Wallet,
+  Thermometer, Users, Wallet, Waves,
 } from 'lucide-react';
 import type { PlanState } from './billing';
 import { PAGE_TIERS, canAccess, tierLabel } from './access';
 
-type Target = 'chart' | 'alerts' | 'liquidations' | 'funding' | 'positioning' | 'screener' | 'whales' | 'markets' | 'intel' | 'plans' | 'strategy' | 'macro' | 'ulis' | 'risk' | 'settings';
+type Target = 'chart' | 'cvd' | 'alerts' | 'liquidations' | 'funding' | 'positioning' | 'screener' | 'whales' | 'markets' | 'intel' | 'plans' | 'strategy' | 'macro' | 'ulis' | 'risk' | 'settings';
 
 const LINKS = [
   { label: 'Full web terminal', href: 'https://quantdeskterminal.com' },
@@ -33,6 +33,7 @@ const MobileMore: React.FC<{
     { id: 'ulis', label: 'ULIS', desc: 'Liquidity and cascade risk', icon: <Layers size={16} /> },
     { id: 'macro', label: 'Macro & FX', desc: 'Rates, inflation, dollar', icon: <Landmark size={16} /> },
     { id: 'chart', label: 'Chart', desc: 'Candles, EMA20/50, volume', icon: <CandlestickChart size={16} /> },
+    { id: 'cvd', label: 'CVD', desc: 'Cumulative delta and venue flow', icon: <Waves size={16} /> },
     { id: 'alerts', label: 'Alerts', desc: 'Price notifications', icon: <Bell size={16} /> },
     { id: 'risk', label: 'Risk management', desc: 'Position size, stop and leverage', icon: <Calculator size={16} /> },
     { id: 'settings', label: 'Settings', desc: 'Notifications, data and status', icon: <Settings size={16} /> },
