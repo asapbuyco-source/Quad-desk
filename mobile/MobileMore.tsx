@@ -154,7 +154,7 @@ const MobileMore: React.FC<{
       <p className="mt-4 text-center font-mono text-[8px] leading-relaxed text-slate-500">
         Data only. No trading, custody or investment advice. Crypto derivatives are high risk.
       </p>
-      <div className="mt-3 text-center font-mono text-[8px] text-slate-600">Version 1.0.3 · com.quantdesk.ai</div>
+      <div className="mt-3 text-center font-mono text-[8px] text-slate-600">Version 1.0.4 · com.quantdesk.ai</div>
     </div>
   );
 };

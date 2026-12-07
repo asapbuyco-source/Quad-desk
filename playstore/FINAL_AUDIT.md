@@ -1,41 +1,53 @@
-# Final audit — Quant Desk AI 1.0.3 (versionCode 4)
+# Final audit — Quant Desk AI 1.0.4 (versionCode 5)
 
-Date: 2026-12-04
+Date: 2026-12-07
 
 ## Build
 
 | Item | Value |
 |---|---|
 | Package | `com.quantdesk.ai` |
-| Version | 1.0.3 |
-| versionCode | 4 |
+| Version | 1.0.4 |
+| versionCode | 5 |
 | Min SDK | 24 |
 | Target SDK | 36 |
-| AAB | `playstore/quant-desk-ai-1.0.3-release.aab` (10.12 MB) |
-| Release APK | `playstore/quant-desk-ai-1.0.3-release.apk` (10.37 MB) |
-| Debug APK | `playstore/quant-desk-ai-1.0.3-debug.apk` (14.34 MB) |
+| AAB | `playstore/quant-desk-ai-1.0.4-release.aab` (10.16 MB) |
+| Release APK | `playstore/quant-desk-ai-1.0.4-release.apk` (10.41 MB) |
+| Debug APK | `playstore/quant-desk-ai-1.0.4-debug.apk` (14.39 MB) |
 | Upload key | `android/keystore/quantdesk-upload.jks` |
 | Certificate SHA-256 | `c0b415b00d6f342612a5dc72bef95bf93a14b161efe76d9e7f0a2f23855e0a96` |
-| AAB SHA-256 | `9FF3537FAF2DAFC74A0039B04B57926C19E185141A9F8AD40510148F421DDE35` |
+| AAB SHA-256 | `892EE4C9167C09D4940BDF83F90FC928D45ADC9E9548A6E46B5F0DAC4E895EB0` |
 
-The version was bumped to **1.0.3 (4)** because 1.0.0 (1), 1.0.1 (2) and 1.0.2 (3) already existed.
+The version was bumped to **1.0.4 (5)** because 1.0.0 (1), 1.0.1 (2), 1.0.2 (3) and 1.0.3 (4) already existed.
 
 Verified:
 
 - `npm run build:mobile` passes.
 - `npx cap sync android` passes.
 - `gradlew assembleDebug bundleRelease assembleRelease` passes.
-- AAB contains the drawing tools, AI read, chat memory, Macro Strategy, ULIS and CVD code.
+- AAB contains the new Desk home, 1m tape, AI quick prompt, drawing tools, AI read, chat memory and CVD code.
 - APK is signed with the expected upload key.
 - Permissions: `INTERNET`, `com.android.vending.BILLING`, `POST_NOTIFICATIONS`.
 
 A copy of the AAB is at:
 
 ```text
-C:\Users\pc\Downloads\quant-desk-ai-1.0.3-release.aab
+C:\Users\pc\Downloads\quant-desk-ai-1.0.4-release.aab
 ```
 
 ## What was implemented
+
+### Desk home
+
+- First bottom tab is now **Desk**; AI moves to second.
+- Live price, 24h change, funding, total open interest and CVD control.
+- AI quick prompt with one-tap questions for long/short, flow, funding and liquidations.
+- Compact metric cards for CVD, taker flow, funding, OI, 24h liquidations and retail long/short.
+- Recorded 1-minute tape with side, USD delta, price and volume.
+- Nearest liquidation cluster with forced-order value and heavier side.
+- Quick links to chart and risk check.
+- Refreshes every 25 seconds.
+- Bottom navigation is now **Desk · AI · Chart · Market · More**; CVD remains available from Desk and More.
 
 ### Chart
 
@@ -193,7 +205,7 @@ RevenueCat project, app, entitlements, products, offering and packages are built
 
 ### 4. Native QA
 
-The final APK/AAB is built, but the physical phone was disconnected. Install `quant-desk-ai-1.0.3-debug.apk` on the phone and verify:
+The final 1.0.4 APK/AAB is built, but no physical phone was attached during this build. Install `quant-desk-ai-1.0.4-debug.apk` on the phone and verify the new Desk home, tape, AI quick prompt and bottom navigation. The previous 1.0.3 native pass remains valid for the shared chart, risk, settings and CVD flows.
 
 - Chart drawing works with touch.
 - Keyboard stays below the AI composer.
@@ -258,7 +270,7 @@ The AI Pro / Desk Pro gate is enforced in the app bundle and local plan state. A
 1. Resolve the Play policy rejection (Path A appeal first, then Path B organization transfer if needed).
 2. Verify `support@quantdeskterminal.com` or switch to a working support address.
 3. Connect Google Play to RevenueCat and create the four subscriptions.
-4. Upload `quant-desk-ai-1.0.3-release.aab` to internal testing.
+4. Upload `quant-desk-ai-1.0.4-release.aab` to internal testing.
 5. Test purchase, restore and cancel with a license-testing account.
 6. Reconnect the phone and complete native QA.
 7. Run closed testing for 12 testers / 14 days, then production with a staged rollout.

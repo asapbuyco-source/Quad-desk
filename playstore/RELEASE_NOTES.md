@@ -1,4 +1,8 @@
-# Release notes — Quant Desk AI 1.0.3
+# Release notes - Quant Desk AI 1.0.4
+
+## What's new (Play Console)
+
+Desk-first home: live price, funding, open interest, CVD control, liquidations, positioning and a 1-minute tape. Ask the desk AI from the first screen; AI moves to the second tab. CVD stays available from Desk and More.
 
 ## Short (Play Console, < 500 chars)
 
@@ -6,6 +10,8 @@ AI-first crypto desk: live cross-venue prices, movable charts, CVD, funding, liq
 
 ## Full
 
+- **Desk home** — the app now opens on a compact desk with live price, funding, open interest, CVD control, taker flow, liquidations, long/short positioning and a 1-minute tape.
+- **Ask the desk** — quick AI prompt on the home screen with one-tap questions for long/short, flow, funding and liquidations. AI moves to the second tab.
 - **AI Desk** — ask about flow, funding, liquidations, CVD, macro or the chart. Live data is loaded before every answer. Ask for a long/short call and it gives a clear data-based lean with confidence, entry, invalidation and risk.
 - **AI memory** — recent conversation is saved on the device and restored on launch. Clear it from the chat header.
 - **Onboarding** — four quick screens covering the AI desk, chart tools, risk and plans. Reset it from Settings.

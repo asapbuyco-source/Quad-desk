@@ -6,7 +6,7 @@ Step-by-step Play Console fields, declarations and data-safety answers: **`plays
 
 - **App name:** Quant Desk AI
 - **Package:** `com.quantdesk.ai`
-- **Version:** 1.0.3 (versionCode 4)
+- **Version:** 1.0.4 (versionCode 5)
 - **Category:** Finance
 - **Pricing:** Free to download, optional subscriptions
 - **Ads:** None
@@ -58,7 +58,7 @@ Terms: https://quantdeskterminal.com/terms
 
 - `playstore/icon-512.png` — 512×512 app icon.
 - `playstore/feature-graphic.png` — 1024×500 feature graphic.
-- `playstore/screenshots/` — 01-onboarding, 02-ai-assistant, 03-chart, 04-live-market, 05-cvd, 06-risk-management, 07-settings, 08-plans (1080×1920).
+- `playstore/screenshots/` — 01-onboarding, 02-desk, 03-ai-assistant, 04-chart, 05-live-market, 06-cvd, 07-risk-management, 08-plans (1080×1920).
 - Android launcher icons and splash are generated in `android/app/src/main/res/`.
 
 ## Data safety answers
@@ -129,9 +129,9 @@ cd android
 ```
 
 Artifacts:
-- Debug APK: `playstore/quant-desk-ai-1.0.3-debug.apk`
-- Release APK: `playstore/quant-desk-ai-1.0.3-release.apk`
-- Play Store AAB: `playstore/quant-desk-ai-1.0.3-release.aab`
+- Debug APK: `playstore/quant-desk-ai-1.0.4-debug.apk`
+- Release APK: `playstore/quant-desk-ai-1.0.4-release.apk`
+- Play Store AAB: `playstore/quant-desk-ai-1.0.4-release.aab`
 - Android build outputs: `android/app/build/outputs/apk/` and `android/app/build/outputs/bundle/release/`
 
 Capacitor 8 requires **JDK 21**. Set `JAVA_HOME` before building, for example:
