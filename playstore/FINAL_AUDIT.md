@@ -1,4 +1,4 @@
-# Final audit — Quant Desk AI 1.0.6 (versionCode 7)
+# Final audit — Quant Desk AI 1.0.7 (versionCode 8)
 
 Date: 2026-12-07
 
@@ -7,18 +7,18 @@ Date: 2026-12-07
 | Item | Value |
 |---|---|
 | Package | `com.quantdesk.ai` |
-| Version | 1.0.6 |
-| versionCode | 7 |
+| Version | 1.0.7 |
+| versionCode | 8 |
 | Min SDK | 24 |
 | Target SDK | 36 |
-| AAB | `playstore/quant-desk-ai-1.0.6-release.aab` (10.17 MB) |
-| Release APK | `playstore/quant-desk-ai-1.0.6-release.apk` (10.41 MB) |
-| Debug APK | `playstore/quant-desk-ai-1.0.6-debug.apk` (14.40 MB) |
+| AAB | `playstore/quant-desk-ai-1.0.7-release.aab` (10.17 MB) |
+| Release APK | `playstore/quant-desk-ai-1.0.7-release.apk` (10.41 MB) |
+| Debug APK | `playstore/quant-desk-ai-1.0.7-debug.apk` (14.40 MB) |
 | Upload key | `android/keystore/quantdesk-upload.jks` |
 | Certificate SHA-256 | `c0b415b00d6f342612a5dc72bef95bf93a14b161efe76d9e7f0a2f23855e0a96` |
-| AAB SHA-256 | `A58404040929DDD3CD080E894C6504C0653A0DFCCFE9CD96DB07D901906AC249` |
+| AAB SHA-256 | `0EC1EE57B4481AE96F4FD40B6E3C1DEEDF2320397B0767342A58A5AD220D1F44` |
 
-The version was bumped to **1.0.6 (7)** because 1.0.0 (1), 1.0.1 (2), 1.0.2 (3), 1.0.3 (4), 1.0.4 (5) and 1.0.5 (6) already existed.
+The version was bumped to **1.0.7 (8)** because 1.0.0 (1), 1.0.1 (2), 1.0.2 (3), 1.0.3 (4), 1.0.4 (5), 1.0.5 (6) and 1.0.6 (7) already existed.
 
 Verified:
 
@@ -32,7 +32,7 @@ Verified:
 A copy of the AAB is at:
 
 ```text
-C:\Users\pc\Downloads\quant-desk-ai-1.0.6-release.aab
+C:\Users\pc\Downloads\quant-desk-ai-1.0.7-release.aab
 ```
 
 ## What was implemented
@@ -213,7 +213,7 @@ RevenueCat project, app, entitlements, products, offering and packages are built
 
 ### 4. Native QA
 
-The final 1.0.6 APK/AAB is built, but no physical phone was attached during this build. Install `quant-desk-ai-1.0.6-debug.apk` on the phone and verify the new Desk home, Pro locks, AI chart plan, customer service, tape and app-level alert watcher. The previous 1.0.3 native pass remains valid for the shared chart, risk and settings flows.
+The final 1.0.7 APK/AAB is built and installed on the Pixel 6 Pro (Android 17). Verified: Desk home, Free locks on long/short and liquidity, customer service page, support AI answers, chart AI levels, and no fatal crash. The Play-signed 1.0.4 build had to be uninstalled before the upload-key APK could be installed; this is expected Play App Signing behavior.
 
 - Chart drawing works with touch.
 - Keyboard stays below the AI composer.
@@ -278,7 +278,7 @@ The AI Pro / Desk Pro gate is enforced in the app bundle and local plan state. A
 1. Resolve the Play policy rejection (Path A appeal first, then Path B organization transfer if needed).
 2. Verify `support@quantdeskterminal.com` or switch to a working support address.
 3. Connect Google Play to RevenueCat and create the four subscriptions.
-4. Upload `quant-desk-ai-1.0.6-release.aab` to internal testing.
+4. Upload `quant-desk-ai-1.0.7-release.aab` to internal testing.
 5. Test purchase, restore and cancel with a license-testing account.
 6. Reconnect the phone and complete native QA.
 7. Run closed testing for 12 testers / 14 days, then production with a staged rollout.

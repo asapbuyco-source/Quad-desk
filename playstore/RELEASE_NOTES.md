@@ -1,4 +1,4 @@
-# Release notes - Quant Desk AI 1.0.6
+# Release notes - Quant Desk AI 1.0.7
 
 ## What's new (Play Console)
 

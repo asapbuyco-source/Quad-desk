@@ -25,6 +25,16 @@ const QUICK = [
 
 const PLAN_LABEL = (tier: PlanState['tier']) => tier === 'desk' ? 'Desk Pro' : tier === 'ai' ? 'AI Pro' : 'Free';
 
+const cleanSupport = (text: string): string => text
+  .replace(/\*\*(.*?)\*\*/gs, '$1')
+  .replace(/__(.*?)__/gs, '$1')
+  .replace(/`{1,3}([^`]*)`{1,3}/g, '$1')
+  .replace(/^#{1,6}\s+/gm, '')
+  .replace(/^\s*[-*]\s+/gm, '• ')
+  .replace(/\*/g, '')
+  .replace(/\n{3,}/g, '\n\n')
+  .trim();
+
 function extractDetails(messages: AssistantMessage[], userEmail: string | null) {
   const text = messages.map(message => message.content).join('\n');
   const email = text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] || userEmail || '';
@@ -97,7 +107,7 @@ const MobileSupport: React.FC<Props> = ({ plan, userEmail, onBack }) => {
         email: userEmail || undefined,
       });
       const ready = answer.includes('[[READY_TO_FORWARD]]');
-      const clean = answer.replace(/\[\[READY_TO_FORWARD\]\]/g, '').trim();
+      const clean = cleanSupport(answer.replace(/\[\[READY_TO_FORWARD\]\]/g, ''));
       const finalMessages: AssistantMessage[] = [...next, { role: 'assistant', content: clean }];
       setMessages(finalMessages);
       if (ready) {
