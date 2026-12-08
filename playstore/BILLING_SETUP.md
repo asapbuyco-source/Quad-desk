@@ -39,7 +39,7 @@ Google does not allow creating an app through its API. This part is manual:
 1. Play Console → **Create app**.
 2. App name **Quant Desk AI**, package **`com.quantdesk.ai`**.
 3. Complete the store listing, privacy policy, data safety and content rating.
-4. Upload `playstore/quant-desk-ai-1.0.7-release.aab` to **Closed testing** (or Internal testing).
+4. Upload `playstore/quant-desk-ai-1.0.8-release.aab` to **Closed testing** (or Internal testing).
 5. Complete the payments profile, tax and bank details.
 
 You cannot create subscriptions in Play until at least one build has been uploaded.

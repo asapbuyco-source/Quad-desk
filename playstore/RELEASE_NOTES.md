@@ -1,4 +1,4 @@
-# Release notes - Quant Desk AI 1.0.7
+# Release notes - Quant Desk AI 1.0.8
 
 ## What's new (Play Console)
 
@@ -14,7 +14,7 @@ AI-first crypto desk: live cross-venue prices, movable charts, CVD, funding, liq
 - **Ask the desk** — quick AI prompt on the home screen with one-tap questions for long/short, flow, funding and liquidations. AI moves to the second tab.
 - **Pro data locks** — Free users see blurred long/short and liquidity data on Desk, and buyer/seller control on Market, with a clear AI Pro unlock.
 - **Timed Pro offer** — Free users see one Pro plan popup per day after spending time in the app.
-- **Customer service** — new support AI at the top of More. It answers common issues, collects name/email/phone/platform and forwards the transcript to the team by email.
+- **Customer service** — new support AI at the top of More. It answers common issues first and only asks for contact details when it cannot resolve the issue, then forwards the transcript to the team by email.
 - **AI Analyze** — renamed from Analyze. Entry, stop and TP are shown as chart lines and chips, plus the AI read card.
 - **Alerts watcher** — price alerts now check every 20 seconds across every app tab while the app is open, not only while the Alerts page is visible. Android notifications still require permission.
 - **AI Desk** — ask about flow, funding, liquidations, CVD, macro or the chart. Live data is loaded before every answer. Ask for a long/short call and it gives a clear data-based lean with confidence, entry, invalidation and risk.

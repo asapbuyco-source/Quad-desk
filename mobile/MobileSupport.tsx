@@ -39,7 +39,7 @@ function extractDetails(messages: AssistantMessage[], userEmail: string | null) 
   const text = messages.map(message => message.content).join('\n');
   const email = text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] || userEmail || '';
   const phone = text.match(/(?:\+?\d[\d\s().-]{6,}\d)/)?.[0]?.trim() || '';
-  const name = text.match(/(?:my name is|name is|name:)\s*([A-Za-z][A-Za-z .'-]{1,40})/i)?.[1]?.trim() || '';
+  const name = text.match(/(?:my name is|name is|name:)\s*([A-Za-z][A-Za-z'-]*(?:\s+[A-Za-z][A-Za-z'-]*)?)/i)?.[1]?.trim() || '';
   const userMessages = messages.filter(message => message.role === 'user');
   const issue = userMessages[userMessages.length - 1]?.content || userMessages[0]?.content || '';
   return { name, email, phone, issue };
