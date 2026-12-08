@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Activity, Bell, CandlestickChart, LayoutDashboard, Loader2, Menu, Sparkles } from 'lucide-react';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import MobileDesk from './MobileDesk';
@@ -36,11 +36,12 @@ const MobileULIS = lazy(() => import('./MobileULIS'));
 const MobilePlans = lazy(() => import('./MobilePlans'));
 const MobileSettings = lazy(() => import('./MobileSettings'));
 const MobileRisk = lazy(() => import('./MobileRisk'));
+const MobileSupport = lazy(() => import('./MobileSupport'));
 
 type Tab =
   | 'desk' | 'ai' | 'chart' | 'market' | 'cvd' | 'alerts' | 'more' | 'plans'
   | 'liquidations' | 'funding' | 'positioning' | 'screener' | 'whales' | 'markets' | 'intel'
-  | 'macro' | 'strategy' | 'ulis' | 'risk' | 'settings';
+  | 'macro' | 'strategy' | 'ulis' | 'risk' | 'settings' | 'support';
 
 const SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'DOGEUSDT'];
 
@@ -73,6 +74,7 @@ const MobileApp: React.FC = () => {
     shot === 'ulis' ? 'ulis' :
     shot === 'risk' ? 'risk' :
     shot === 'settings' ? 'settings' :
+    shot === 'support' ? 'support' :
     shot === 'more' ? 'more' : 'desk';
   const [tab, setTab] = useState<Tab>(initialTab);
   const [symbol, setSymbol] = useState('BTCUSDT');
@@ -87,6 +89,34 @@ const MobileApp: React.FC = () => {
   const [onboarded, setOnboarded] = useState(() => {
     try { return localStorage.getItem('qdm.onboarded.v1') === '1'; } catch { return true; }
   });
+  const tabRef = useRef(tab);
+
+  useEffect(() => {
+    tabRef.current = tab;
+  }, [tab]);
+
+  useEffect(() => {
+    if (!onboarded || plan.tier !== 'free') return;
+    const KEY = 'qdm.upsell.v1';
+    let last = 0;
+    try { last = Number(localStorage.getItem(KEY) || 0); } catch { /* ignore */ }
+    if (Date.now() - last < 24 * 60 * 60 * 1000) return;
+
+    let timer = 0;
+    const schedule = () => {
+      timer = window.setTimeout(() => {
+        if (document.visibilityState !== 'visible' || tabRef.current === 'plans') {
+          schedule();
+          return;
+        }
+        setSubscribeContext('Long/short, liquidity and buyer/seller control');
+        setSubscribeOpen(true);
+        try { localStorage.setItem(KEY, String(Date.now())); } catch { /* ignore */ }
+      }, 60000);
+    };
+    schedule();
+    return () => window.clearTimeout(timer);
+  }, [onboarded, plan.tier]);
 
   useEffect(() => {
     StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
@@ -117,6 +147,7 @@ const MobileApp: React.FC = () => {
       import('./MobilePlans').catch(() => {});
       import('./MobileSettings').catch(() => {});
       import('./MobileRisk').catch(() => {});
+      import('./MobileSupport').catch(() => {});
     }, 1500);
     return () => window.clearTimeout(id);
   }, []);
@@ -195,7 +226,7 @@ const MobileApp: React.FC = () => {
   };
 
   const back = () => setTab('more');
-  const morePages: Tab[] = ['more', 'plans', 'liquidations', 'funding', 'positioning', 'screener', 'whales', 'markets', 'intel', 'macro', 'strategy', 'ulis', 'risk', 'settings'];
+  const morePages: Tab[] = ['more', 'plans', 'liquidations', 'funding', 'positioning', 'screener', 'whales', 'markets', 'intel', 'macro', 'strategy', 'ulis', 'risk', 'settings', 'support'];
   const navActive = morePages.includes(tab) ? 'more' : tab === 'cvd' ? 'desk' : tab;
 
   const finishOnboarding = (goPlans = false) => {
@@ -278,10 +309,24 @@ const MobileApp: React.FC = () => {
 
       <main className="min-h-0 flex-1">
         <Suspense fallback={<div className="flex h-full items-center justify-center"><Loader2 size={20} className="animate-spin text-brand-accent" /></div>}>
-          {tab === 'desk' && <MobileDesk symbol={symbol} onAskAI={askAI} onOpen={t => setTab(t)} />}
+          {tab === 'desk' && (
+            <MobileDesk
+              symbol={symbol}
+              plan={plan}
+              onAskAI={askAI}
+              onUpgrade={() => { setSubscribeContext('Long/short and liquidity data'); setSubscribeOpen(true); }}
+              onOpen={t => setTab(t)}
+            />
+          )}
           {tab === 'ai' && <MobileChat symbol={symbol} plan={plan} seed={seed} onUpgrade={() => setTab('plans')} />}
           {tab === 'chart' && <MobileChart symbol={symbol} plan={plan} onAskAI={askAI} onUpgrade={() => { setSubscribeContext('Chart AI read'); setSubscribeOpen(true); }} onOpenRisk={() => setTab('risk')} />}
-          {tab === 'market' && <MobileMarket symbol={symbol} />}
+          {tab === 'market' && (
+            <MobileMarket
+              symbol={symbol}
+              plan={plan}
+              onUpgrade={() => { setSubscribeContext('Buyer/seller control'); setSubscribeOpen(true); }}
+            />
+          )}
           {tab === 'cvd' && <MobileCVD symbol={symbol} onAskAI={askAI} />}
           {tab === 'alerts' && <MobileAlerts symbol={symbol} onBack={() => setTab(alertsReturn)} />}
           {tab === 'more' && (
@@ -313,6 +358,7 @@ const MobileApp: React.FC = () => {
           {tab === 'strategy' && gated('strategy', 'Macro Strategy', <MobileStrategy symbol={symbol} onBack={back} onAskAI={askAI} />)}
           {tab === 'ulis' && gated('ulis', 'ULIS', <MobileULIS symbol={symbol} onBack={back} onAskAI={askAI} />)}
           {tab === 'risk' && <MobileRisk symbol={symbol} onBack={back} onAskAI={askAI} />}
+          {tab === 'support' && <MobileSupport plan={plan} userEmail={user?.email || null} onBack={back} />}
           {tab === 'settings' && (
             <MobileSettings
               plan={plan}

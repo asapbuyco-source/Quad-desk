@@ -1,16 +1,19 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  AlertTriangle, ChevronRight, Flame, Gauge, Layers, RefreshCw, Send, Sparkles,
+  AlertTriangle, ChevronRight, Flame, Gauge, Layers, LockKeyhole, RefreshCw, Send, Sparkles,
   TrendingDown, TrendingUp, Users, Waves,
 } from 'lucide-react';
 import { getJson } from './api';
+import type { PlanState } from './billing';
 import { num, pct, usd } from './MobileUI';
 
 type DeskTarget = 'chart' | 'cvd' | 'market' | 'funding' | 'liquidations' | 'positioning' | 'alerts' | 'risk';
 
 interface Props {
   symbol: string;
+  plan: PlanState;
   onAskAI: (prompt: string) => void;
+  onUpgrade: () => void;
   onOpen: (target: DeskTarget) => void;
 }
 
@@ -21,7 +24,7 @@ const QUICK_PROMPTS = [
   'What changed in funding?',
 ];
 
-const MobileDesk: React.FC<Props> = ({ symbol, onAskAI, onOpen }) => {
+const MobileDesk: React.FC<Props> = ({ symbol, plan, onAskAI, onUpgrade, onOpen }) => {
   const [live, setLive] = useState<any>(null);
   const [cvd, setCvd] = useState<any>(null);
   const [flow, setFlow] = useState<any>(null);
@@ -97,6 +100,8 @@ const MobileDesk: React.FC<Props> = ({ symbol, onAskAI, onOpen }) => {
     onAskAI(finalPrompt);
   };
 
+  const locked = plan.tier === 'free';
+
   const metric = (
     label: string,
     value: React.ReactNode,
@@ -104,14 +109,24 @@ const MobileDesk: React.FC<Props> = ({ symbol, onAskAI, onOpen }) => {
     tone: string,
     target: DeskTarget,
     icon: React.ReactNode,
+    isLocked = false,
   ) => (
-    <button key={label} onClick={() => onOpen(target)} className="rounded-2xl border border-white/5 bg-white/[0.03] p-3 text-left active:bg-white/[0.06]">
+    <button
+      key={label}
+      onClick={() => isLocked ? onUpgrade() : onOpen(target)}
+      className="relative overflow-hidden rounded-2xl border border-white/5 bg-white/[0.03] p-3 text-left active:bg-white/[0.06]"
+    >
       <div className="flex items-center justify-between">
         <span className="flex items-center gap-1 text-[8px] font-bold uppercase tracking-wider text-slate-500">{icon}{label}</span>
-        <ChevronRight size={10} className="text-slate-600" />
+        {isLocked ? <LockKeyhole size={10} className="text-amber-300" /> : <ChevronRight size={10} className="text-slate-600" />}
       </div>
-      <div className={`mt-1 font-mono text-[15px] font-black ${tone}`}>{value}</div>
-      <div className="mt-0.5 font-mono text-[8px] text-slate-500">{detail}</div>
+      <div className={`mt-1 font-mono text-[15px] font-black ${tone} ${isLocked ? 'blur-[4px] select-none' : ''}`}>{value}</div>
+      <div className={`mt-0.5 font-mono text-[8px] text-slate-500 ${isLocked ? 'blur-[2px] select-none' : ''}`}>{detail}</div>
+      {isLocked && (
+        <span className="absolute inset-x-2 bottom-2 rounded-md border border-amber-400/25 bg-black/70 px-1.5 py-1 text-center font-mono text-[7px] font-bold uppercase tracking-wider text-amber-300">
+          AI Pro
+        </span>
+      )}
     </button>
   );
 
@@ -188,7 +203,7 @@ const MobileDesk: React.FC<Props> = ({ symbol, onAskAI, onOpen }) => {
         {metric('Funding', pct(fundingRate, 4), `${pct(annualized, 0)} APR · ${fundingRate >= 0 ? 'longs pay' : 'shorts pay'}`, fundingRate >= 0 ? 'text-rose-400' : 'text-emerald-400', 'funding', <Gauge size={9} />)}
         {metric('Open interest', usd(oi), `${oiVenues.length} venues`, 'text-slate-100', 'funding', <Layers size={9} />)}
         {metric('24h liquidations', money(longLiq + shortLiq), `${money(longLiq)} long / ${money(shortLiq)} short`, 'text-rose-300', 'liquidations', <Flame size={9} />)}
-        {metric('Long / short', `${longShare.toFixed(0)}% long`, 'retail accounts', longShare >= 50 ? 'text-emerald-400' : 'text-rose-400', 'positioning', <Users size={9} />)}
+        {metric('Long / short', `${longShare.toFixed(0)}% long`, 'retail accounts', longShare >= 50 ? 'text-emerald-400' : 'text-rose-400', 'positioning', <Users size={9} />, locked)}
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-2">
@@ -225,16 +240,22 @@ const MobileDesk: React.FC<Props> = ({ symbol, onAskAI, onOpen }) => {
       </div>
 
       {nearest && (
-        <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-500/20 bg-amber-500/[0.06] p-3">
+        <button
+          onClick={() => locked ? onUpgrade() : onOpen('liquidations')}
+          className="relative mt-3 flex w-full items-start gap-2 overflow-hidden rounded-xl border border-amber-500/20 bg-amber-500/[0.06] p-3 text-left"
+        >
           <AlertTriangle size={13} className="mt-0.5 shrink-0 text-amber-300" />
-          <div>
-            <div className="text-[10px] font-bold text-amber-200">Nearest liquidation cluster</div>
-            <div className="mt-0.5 font-mono text-[9px] text-slate-400">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 text-[10px] font-bold text-amber-200">
+              Liquidity cluster {locked && <LockKeyhole size={10} className="text-amber-300" />}
+            </div>
+            <div className={`mt-0.5 font-mono text-[9px] text-slate-400 ${locked ? 'blur-[3px] select-none' : ''}`}>
               ${num(nearest.price)} · {usd(Number(nearest.total_usd || 0))} forced · {nearest.long_usd > nearest.short_usd ? 'longs' : 'shorts'} heavier
             </div>
+            {locked && <div className="mt-1 font-mono text-[8px] font-bold uppercase tracking-wider text-amber-300">Unlock with AI Pro</div>}
           </div>
-          <button onClick={() => onOpen('liquidations')} className="ml-auto shrink-0 text-[8px] text-brand-accent">open</button>
-        </div>
+          {!locked && <span className="ml-auto shrink-0 text-[8px] text-brand-accent">open</span>}
+        </button>
       )}
 
       <div className="mt-3 grid grid-cols-2 gap-2">

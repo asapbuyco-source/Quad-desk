@@ -5,6 +5,7 @@ Quant Desk sends two kinds of mail through Resend:
 | Flow | Endpoint | Recipient | Requires |
 |---|---|---|---|
 | Contact form | `POST /api/contact` | `CONTACT_TO` | `RESEND_API_KEY` |
+| In-app support ticket | `POST /api/support/ticket` | `SUPPORT_TO` or `CONTACT_TO` | `RESEND_API_KEY` |
 | Newsletter signup | `POST /api/newsletter` | subscriber | `RESEND_API_KEY` + `RESEND_AUDIENCE_ID` |
 | Admin test / broadcast | `POST /api/admin/newsletter/test`, `/broadcast` | admin / audience | same as newsletter |
 | Status check | `GET /api/email/status` | public | none |
@@ -38,6 +39,7 @@ Set these on the `backend` service, then redeploy:
 RESEND_API_KEY=re_...
 RESEND_AUDIENCE_ID=...
 CONTACT_TO=support@quantdeskterminal.com
+SUPPORT_TO=support@quantdeskterminal.com
 CONTACT_FROM=Quant Desk <support@quantdeskterminal.com>
 NEWSLETTER_FROM=Quant Desk <support@quantdeskterminal.com>
 ```

@@ -62,6 +62,32 @@ export async function getAuthJson<T>(
   }
 }
 
+export async function postAuthJson<T>(
+  path: string,
+  body: unknown,
+  opts: { timeoutMs?: number } = {},
+): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? 30000);
+  try {
+    const res = await fetch(`${API_BASE}${path}`, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        ...(await authHeaders()),
+      },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error((data as any)?.error || `HTTP ${res.status}`);
+    return data as T;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function getJson<T>(
   path: string,
   opts: { ttlMs?: number; timeoutMs?: number } = {},

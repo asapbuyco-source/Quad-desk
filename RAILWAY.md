@@ -59,9 +59,10 @@ MARKETAUX_API_KEY        headlines and sentiment
 NEWS_API_KEY             news fallback
 WHALE_ALERT_API_KEY      whale alerts
 REVENUECAT_SECRET_KEY    Play + web subscription entitlements
-RESEND_API_KEY           contact and newsletter email
+RESEND_API_KEY           contact, support and newsletter email
 RESEND_AUDIENCE_ID       newsletter audience
 CONTACT_TO               support inbox for contact messages
+SUPPORT_TO               support inbox for in-app support tickets
 CONTACT_FROM             verified Resend sender
 NEWSLETTER_FROM          verified Resend sender
 ```

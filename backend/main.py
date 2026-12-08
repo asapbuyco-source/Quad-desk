@@ -526,7 +526,7 @@ async def security_middleware(request: Request, call_next):
     origin = request.headers.get("origin", "")
 
     public_paths = {
-        "/health", "/docs", "/openapi.json", "/contact", "/newsletter",
+        "/health", "/docs", "/openapi.json", "/contact", "/newsletter", "/support/ticket",
         "/alerts/status", "/alerts/evaluate",
     }
     if request.method == "OPTIONS" or path in public_paths:
@@ -3015,6 +3015,76 @@ async def entitlements(request: Request):
     }
     _entitlement_cache[app_user_id] = (now, result)
     return result
+
+
+class SupportTicketRequest(BaseModel):
+    name: str = ""
+    email: str
+    phone: str = ""
+    platform: str = "Android app"
+    plan: str = "free"
+    issue: str
+    transcript: str = ""
+    website: str = ""  # honeypot
+
+
+_support_hits: Dict[str, list] = defaultdict(list)
+
+
+@app.post("/support/ticket")
+async def support_ticket(req: SupportTicketRequest, request: Request):
+    """Email a support conversation and contact details to the support inbox."""
+    ip = request.client.host if request.client else "unknown"
+    now = time.time()
+    hits = [t for t in _support_hits[ip] if now - t < 3600]
+    if len(hits) >= 3:
+        return JSONResponse(status_code=429, content={"error": "Too many support requests. Try again later."})
+    _support_hits[ip] = hits + [now]
+
+    if req.website.strip():
+        return {"ok": True}
+
+    email = req.email.strip()
+    if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+        return JSONResponse(status_code=400, content={"error": "Enter a valid email address."})
+    issue = req.issue.strip()
+    if len(issue) < 5 or len(issue) > 3000:
+        return JSONResponse(status_code=400, content={"error": "Describe the issue in 5-3000 characters."})
+
+    key = os.getenv("RESEND_API_KEY", "")
+    if not key:
+        return JSONResponse(status_code=503, content={"error": "Email is not configured yet."})
+
+    to_addr = os.getenv("SUPPORT_TO") or os.getenv("CONTACT_TO", "support@quantdeskterminal.com")
+    from_addr = os.getenv("CONTACT_FROM", "Quant Desk <support@quantdeskterminal.com>")
+    subject = f"[Support] {req.name.strip()[:50] or email} — {issue[:70]}"
+    transcript = req.transcript.strip()[-6000:]
+    text = (
+        "Quant Desk support request\n\n"
+        f"Name: {req.name.strip() or '-'}\n"
+        f"Email: {email}\n"
+        f"Phone: {req.phone.strip() or '-'}\n"
+        f"Platform: {req.platform.strip() or '-'}\n"
+        f"Plan: {req.plan.strip() or '-'}\n"
+        f"Received: {datetime.utcnow().isoformat()}Z\n\n"
+        f"Issue:\n{issue}\n\n"
+        f"Conversation:\n{transcript or '(none)'}\n"
+    )
+    try:
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            r = await client.post(
+                "https://api.resend.com/emails",
+                headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+                json={"from": from_addr, "to": [to_addr], "reply_to": email,
+                      "subject": subject, "text": text},
+            )
+        if r.status_code >= 400:
+            logger.warning(f"[support] resend error {r.status_code}: {r.text[:200]}")
+            return JSONResponse(status_code=502, content={"error": "Could not send the support request."})
+    except Exception as e:
+        logger.warning(f"[support] resend exception: {e}")
+        return JSONResponse(status_code=502, content={"error": "Could not send the support request."})
+    return {"ok": True}
 
 
 @app.get("/email/status")

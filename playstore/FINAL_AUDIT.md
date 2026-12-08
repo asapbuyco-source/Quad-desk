@@ -1,4 +1,4 @@
-# Final audit — Quant Desk AI 1.0.5 (versionCode 6)
+# Final audit — Quant Desk AI 1.0.6 (versionCode 7)
 
 Date: 2026-12-07
 
@@ -7,32 +7,32 @@ Date: 2026-12-07
 | Item | Value |
 |---|---|
 | Package | `com.quantdesk.ai` |
-| Version | 1.0.5 |
-| versionCode | 6 |
+| Version | 1.0.6 |
+| versionCode | 7 |
 | Min SDK | 24 |
 | Target SDK | 36 |
-| AAB | `playstore/quant-desk-ai-1.0.5-release.aab` (10.16 MB) |
-| Release APK | `playstore/quant-desk-ai-1.0.5-release.apk` (10.41 MB) |
-| Debug APK | `playstore/quant-desk-ai-1.0.5-debug.apk` (14.39 MB) |
+| AAB | `playstore/quant-desk-ai-1.0.6-release.aab` (10.17 MB) |
+| Release APK | `playstore/quant-desk-ai-1.0.6-release.apk` (10.41 MB) |
+| Debug APK | `playstore/quant-desk-ai-1.0.6-debug.apk` (14.40 MB) |
 | Upload key | `android/keystore/quantdesk-upload.jks` |
 | Certificate SHA-256 | `c0b415b00d6f342612a5dc72bef95bf93a14b161efe76d9e7f0a2f23855e0a96` |
-| AAB SHA-256 | `9596DA82EED202232FBCC4B4395E84F13D99BEED88D3DE224EB9FFF551CF5084` |
+| AAB SHA-256 | `A58404040929DDD3CD080E894C6504C0653A0DFCCFE9CD96DB07D901906AC249` |
 
-The version was bumped to **1.0.5 (6)** because 1.0.0 (1), 1.0.1 (2), 1.0.2 (3), 1.0.3 (4) and 1.0.4 (5) already existed.
+The version was bumped to **1.0.6 (7)** because 1.0.0 (1), 1.0.1 (2), 1.0.2 (3), 1.0.3 (4), 1.0.4 (5) and 1.0.5 (6) already existed.
 
 Verified:
 
 - `npm run build:mobile` passes.
 - `npx cap sync android` passes.
 - `gradlew assembleDebug bundleRelease assembleRelease` passes.
-- AAB contains the new Desk home, 1m tape, AI quick prompt, drawing tools, AI read, chat memory and CVD code.
+- AAB contains the Desk home, 1m tape, AI quick prompt, Pro locks, timed offer, AI chart plan, customer-service AI, drawing tools, chat memory and CVD code.
 - APK is signed with the expected upload key.
 - Permissions: `INTERNET`, `com.android.vending.BILLING`, `POST_NOTIFICATIONS`.
 
 A copy of the AAB is at:
 
 ```text
-C:\Users\pc\Downloads\quant-desk-ai-1.0.5-release.aab
+C:\Users\pc\Downloads\quant-desk-ai-1.0.6-release.aab
 ```
 
 ## What was implemented
@@ -154,6 +154,10 @@ The gating is client-side for now. Server-side enforcement should be added when 
 - Desk is the first tab; AI is second; CVD remains reachable from Desk and More.
 - Desk loads live price, funding, OI, CVD, taker flow, liquidations, positioning and a 1m tape.
 - The Desk AI prompt opens the AI tab with the question seeded.
+- Long/short and liquidity cluster are blurred and locked for Free; Market buyer/seller control is blurred and locked.
+- The timed Pro offer opened after 60 seconds on a Free account.
+- AI Analyze shows ENTRY, STOP and TP as chart lines and chips.
+- Customer service AI answered alerts, pricing and escalation questions; the forward form prefilled name, email, phone and issue; the Resend ticket endpoint returned ok and sent the email.
 - Alert watcher triggered a live BTC alert while the Desk tab was open, proving it is no longer tied to the Alerts screen.
 - Onboarding appears on first launch, advances through four screens and starts the app.
 - Settings page shows plan, notification permission, data controls, API status and legal links.
@@ -209,7 +213,7 @@ RevenueCat project, app, entitlements, products, offering and packages are built
 
 ### 4. Native QA
 
-The final 1.0.5 APK/AAB is built, but no physical phone was attached during this build. Install `quant-desk-ai-1.0.5-debug.apk` on the phone and verify the new Desk home, tape, AI quick prompt, bottom navigation and the app-level alert watcher. The previous 1.0.3 native pass remains valid for the shared chart, risk and settings flows.
+The final 1.0.6 APK/AAB is built, but no physical phone was attached during this build. Install `quant-desk-ai-1.0.6-debug.apk` on the phone and verify the new Desk home, Pro locks, AI chart plan, customer service, tape and app-level alert watcher. The previous 1.0.3 native pass remains valid for the shared chart, risk and settings flows.
 
 - Chart drawing works with touch.
 - Keyboard stays below the AI composer.
@@ -274,7 +278,7 @@ The AI Pro / Desk Pro gate is enforced in the app bundle and local plan state. A
 1. Resolve the Play policy rejection (Path A appeal first, then Path B organization transfer if needed).
 2. Verify `support@quantdeskterminal.com` or switch to a working support address.
 3. Connect Google Play to RevenueCat and create the four subscriptions.
-4. Upload `quant-desk-ai-1.0.5-release.aab` to internal testing.
+4. Upload `quant-desk-ai-1.0.6-release.aab` to internal testing.
 5. Test purchase, restore and cancel with a license-testing account.
 6. Reconnect the phone and complete native QA.
 7. Run closed testing for 12 testers / 14 days, then production with a staged rollout.

@@ -186,8 +186,13 @@ const MobileChart: React.FC<{
   const innerW = W - PAD_L - PAD_R;
   const priceTop = PAD_T;
   const volTop = priceTop + PRICE_H + GAP;
-  const min = Math.min(...visible.map(c => c.low));
-  const max = Math.max(...visible.map(c => c.high));
+  const aiLevels = [ai?.entry, ai?.stop, ai?.target]
+    .filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
+  const rawMin = Math.min(...visible.map(c => c.low), ...aiLevels);
+  const rawMax = Math.max(...visible.map(c => c.high), ...aiLevels);
+  const chartPad = Math.max((rawMax - rawMin) * 0.02, rawMax * 0.0005);
+  const min = rawMin - chartPad;
+  const max = rawMax + chartPad;
   const span = (max - min) || 1;
   const slot = innerW / Math.max(1, visible.length);
   const bodyW = Math.max(1.5, slot * 0.62);
@@ -225,18 +230,18 @@ const MobileChart: React.FC<{
     return visible[idx]?.t ?? Date.now();
   };
 
-  const levelLine = (p: number, label: string, color: string, showLabel = true, side: 'left' | 'right' = 'left') => {
+  const levelLine = (p: number, label: string, color: string, showLabel = true, side: 'left' | 'right' = 'left', fontSize = 8) => {
     if (p < min || p > max) return null;
     const yy = y(p);
-    const width = Math.max(34, label.length * 5.5 + 8);
+    const width = Math.max(34, label.length * (fontSize * 0.62) + 8);
     const boxX = side === 'right' ? W - PAD_R - 4 - width : PAD_L + 2;
     return (
       <g key={`${label}-${p}-${side}`}>
         <line x1={PAD_L} y1={yy} x2={W - PAD_R} y2={yy} stroke={color} strokeWidth="0.9" strokeDasharray="6 4" opacity="0.85" />
         {showLabel && (
           <>
-            <rect x={boxX} y={yy - 8} width={width} height={14} rx="3" fill="#09090b" opacity="0.9" />
-            <text x={side === 'right' ? boxX + width - 4 : boxX + 4} y={yy + 3} textAnchor={side === 'right' ? 'end' : 'start'} fill={color} fontSize="8" fontFamily="JetBrains Mono, monospace">{label}</text>
+            <rect x={boxX} y={yy - fontSize * 0.8} width={width} height={fontSize * 1.6} rx="3" fill="#09090b" opacity="0.92" />
+            <text x={side === 'right' ? boxX + width - 4 : boxX + 4} y={yy + fontSize * 0.35} textAnchor={side === 'right' ? 'end' : 'start'} fill={color} fontSize={fontSize} fontFamily="JetBrains Mono, monospace">{label}</text>
           </>
         )}
       </g>
@@ -436,8 +441,9 @@ const MobileChart: React.FC<{
   ] : [];
 
   const actionTone = ai?.action === 'long' ? 'text-emerald-400' : ai?.action === 'short' ? 'text-rose-400' : 'text-amber-400';
-  const aiColor = ai?.action === 'long' ? '#10b981' : ai?.action === 'short' ? '#f43f5e' : '#f59e0b';
   const target = ai?.target != null && Number.isFinite(ai.target) ? clamp(ai.target, min, max) : null;
+  const entryLevel = ai?.entry != null && Number.isFinite(ai.entry) ? clamp(ai.entry, min, max) : null;
+  const stopLevel = ai?.stop != null && Number.isFinite(ai.stop) ? clamp(ai.stop, min, max) : null;
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -529,7 +535,7 @@ const MobileChart: React.FC<{
           className="ml-auto flex items-center gap-1 rounded-lg bg-gradient-to-r from-brand-accent to-purple-500 px-2.5 py-1.5 text-[9px] font-bold text-white active:opacity-90 disabled:opacity-60"
         >
           {aiBusy ? <Loader2 size={11} className="animate-spin" /> : <Sparkles size={11} />}
-          {aiBusy ? 'Analyzing…' : analyzeLeft <= 0 ? 'Limit' : ai ? 'Refresh read' : 'Analyze'}
+          {aiBusy ? 'AI analyzing…' : analyzeLeft <= 0 ? 'Limit' : ai ? 'Refresh AI read' : 'AI Analyze'}
         </button>
       </div>
 
@@ -537,6 +543,14 @@ const MobileChart: React.FC<{
         <div className="flex items-center justify-between border-b border-amber-500/20 bg-amber-500/10 px-3 py-1 font-mono text-[8px] text-amber-300">
           <span>Daily AI chart-read limit reached ({analyzeLimit}/{analyzeLimit}).</span>
           {plan.tier !== 'desk' && <button onClick={onUpgrade} className="font-bold underline">Upgrade</button>}
+        </div>
+      )}
+
+      {ai && (ai.entry != null || ai.stop != null || ai.target != null) && (
+        <div className="scrollbar-hide flex gap-1.5 overflow-x-auto border-b border-white/5 bg-black/20 px-3 py-1.5">
+          {ai.entry != null && <span className="shrink-0 rounded-md border border-sky-400/25 bg-sky-400/10 px-2 py-1 font-mono text-[9px] font-bold text-sky-300">ENTRY {fmt(ai.entry)}</span>}
+          {ai.stop != null && <span className="shrink-0 rounded-md border border-rose-400/25 bg-rose-400/10 px-2 py-1 font-mono text-[9px] font-bold text-rose-300">STOP {fmt(ai.stop)}</span>}
+          {ai.target != null && <span className="shrink-0 rounded-md border border-emerald-400/25 bg-emerald-400/10 px-2 py-1 font-mono text-[9px] font-bold text-emerald-300">TP {fmt(ai.target)}</span>}
         </div>
       )}
 
@@ -587,17 +601,20 @@ const MobileChart: React.FC<{
           <polyline points={line(ema20.slice(start, end + 1))} fill="none" stroke="#38bdf8" strokeWidth="1.3" vectorEffect="non-scaling-stroke" opacity="0.9" />
           <polyline points={line(ema50.slice(start, end + 1))} fill="none" stroke="#f59e0b" strokeWidth="1.3" vectorEffect="non-scaling-stroke" opacity="0.85" />
 
+          {entryLevel != null && levelLine(entryLevel, 'ENTRY', '#60a5fa', true, 'left', 13)}
+          {stopLevel != null && levelLine(stopLevel, 'STOP', '#f43f5e', true, 'left', 13)}
+          {target != null && levelLine(target, 'TP', '#34d399', true, 'left', 13)}
+
           {target != null && (
-            <g opacity="0.85">
+            <g opacity="0.9">
               <rect
                 x={x(visible.length - 1)} y={Math.min(y(close), y(target))}
                 width={Math.max(4, W - PAD_R - x(visible.length - 1))}
                 height={Math.max(2, Math.abs(y(target) - y(close)))}
-                fill={aiColor} opacity="0.06"
+                fill="#34d399" opacity="0.07"
               />
-              <line x1={x(visible.length - 1)} y1={y(close)} x2={W - PAD_R - 6} y2={y(target)} stroke={aiColor} strokeWidth="1.3" strokeDasharray="6 4" />
-              <polygon points={`${W - PAD_R - 6},${y(target)} ${W - PAD_R - 14},${y(target) - 4} ${W - PAD_R - 14},${y(target) + 4}`} fill={aiColor} />
-              <text x={W - PAD_R - 10} y={y(target) - 7} textAnchor="end" fill={aiColor} fontSize="9" fontFamily="JetBrains Mono, monospace">target {fmt(target)}</text>
+              <line x1={x(visible.length - 1)} y1={y(close)} x2={W - PAD_R - 6} y2={y(target)} stroke="#34d399" strokeWidth="1.3" strokeDasharray="6 4" />
+              <polygon points={`${W - PAD_R - 6},${y(target)} ${W - PAD_R - 14},${y(target) - 4} ${W - PAD_R - 14},${y(target) + 4}`} fill="#34d399" />
             </g>
           )}
 
