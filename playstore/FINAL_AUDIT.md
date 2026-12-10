@@ -11,12 +11,14 @@ Date: 2026-12-07
 | versionCode | 12 |
 | Min SDK | 24 |
 | Target SDK | 36 |
-| AAB | `playstore/quant-desk-ai-1.0.11-release.aab` (10.17 MB) |
+| AAB | `playstore/quant-desk-ai-1.0.11-release.aab` (12.13 MiB) |
 | Release APK | `playstore/quant-desk-ai-1.0.11-release.apk` (10.41 MB) |
 | Debug APK | `playstore/quant-desk-ai-1.0.11-debug.apk` (14.40 MB) |
 | Upload key | `android/keystore/quantdesk-upload.jks` |
 | Certificate SHA-256 | `c0b415b00d6f342612a5dc72bef95bf93a14b161efe76d9e7f0a2f23855e0a96` |
-| AAB SHA-256 | `FDA7FEA8FFF4772F15B4E4AF7C87F8967279A4C0E1EFD1BD36BE6F8856847135` |
+| AAB SHA-256 | `28F8F6DAB5081D828859F396924F7E82CF2C4C47535FF901F4E2CC4E263464AA` |
+
+> **2026-12-10 rebuild:** the AAB was rebuilt after aligning the displayed plan prices with Play's USD `.99` pricing. Version and versionCode are unchanged (1.0.11 / 12) because this build has not been uploaded yet. The upload certificate is unchanged.
 
 The version was bumped to **1.0.11 (12)** because 1.0.0 (1) through 1.0.10 (11) already existed.
 

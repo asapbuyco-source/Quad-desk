@@ -41,7 +41,7 @@ AI-first crypto desk: live cross-venue prices, movable charts, CVD, funding, liq
 - **More hub** — Liquidations, Funding & OI, Positioning, RSI Screener, Whales, Markets, Intel, Alerts, Plans, legal and account. Filter desks from the search box.
 - **Alerts** — moved to the header bell and More. Local Android notifications while the app is open.
 - **Loading screen** — branded animated chart while the WebView boots.
-- **Billing** — Google Play subscriptions through RevenueCat (`ai_pro`, `desk_pro`).
+- **Billing** — Google Play subscriptions through RevenueCat (`ai_pro`, `desk_pro`) with Play's regional `.99` pricing ($8.99/month, $84.99/year, $23.99/month, $229.99/year in the US).
 
 ## Notes for review
 
