@@ -13,7 +13,7 @@ interface Props {
 const COPY: Record<Exclude<PageTier, 'free'>, { headline: string; price: string; bullets: string[] }> = {
   ai: {
     headline: 'Unlock every AI Pro desk',
-    price: '$9 / month',
+    price: '$8.99 / month',
     bullets: [
       'Liquidations, funding, positioning, screener, markets, macro and strategy',
       '100 AI questions per day',
@@ -22,7 +22,7 @@ const COPY: Record<Exclude<PageTier, 'free'>, { headline: string; price: string;
   },
   desk: {
     headline: 'Unlock the full Desk Pro',
-    price: '$24 / month',
+    price: '$23.99 / month',
     bullets: [
       'Everything in AI Pro',
       'Hyperliquid whales and ULIS cascade risk',

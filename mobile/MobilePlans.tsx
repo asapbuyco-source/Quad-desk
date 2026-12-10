@@ -170,7 +170,7 @@ const MobilePlans: React.FC<Props> = ({ plan, userEmail, onSignIn, onPlan }) => 
             <h2 className="text-[13px] font-bold text-white">AI Pro</h2>
           </div>
           <div className="mt-1 flex items-baseline gap-1">
-            <span className="font-mono text-2xl font-black text-white">{storePrice('ai', annual ? '$86' : '$9')}</span>
+            <span className="font-mono text-2xl font-black text-white">{storePrice('ai', annual ? '$84.99' : '$8.99')}</span>
             <span className="text-[10px] text-slate-500">/{annual ? 'year' : 'month'}</span>
           </div>
           <p className="mt-1 text-[10px] text-slate-500">For traders who want the AI to read flow and macro before answering.</p>
@@ -193,7 +193,7 @@ const MobilePlans: React.FC<Props> = ({ plan, userEmail, onSignIn, onPlan }) => 
             <h2 className="text-[13px] font-bold text-white">Desk Pro</h2>
           </div>
           <div className="mt-1 flex items-baseline gap-1">
-            <span className="font-mono text-2xl font-black text-white">{storePrice('desk', annual ? '$228' : '$24')}</span>
+            <span className="font-mono text-2xl font-black text-white">{storePrice('desk', annual ? '$229.99' : '$23.99')}</span>
             <span className="text-[10px] text-slate-500">/{annual ? 'year' : 'month'}</span>
           </div>
           <p className="mt-1 text-[10px] text-slate-500">AI plus the full Quant Desk terminal on the web.</p>

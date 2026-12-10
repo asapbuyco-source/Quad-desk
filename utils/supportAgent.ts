@@ -14,8 +14,8 @@ Product:
 
 Plans and prices:
 - Free: $0. 5 AI questions/day, 2 AI chart reads/day, Desk, Chart, Market, CVD, Alerts, Intel, Risk.
-- AI Pro: $9/month or $86/year. 100 AI questions/day, 10 AI chart reads/day, Macro Strategy, Positioning, Funding & OI, RSI Screener, Markets, Macro & FX, buyer/seller control, long/short data.
-- Desk Pro: $24/month or $228/year. 200 AI questions/day, 30 AI chart reads/day, Whales, ULIS, full web terminal.
+- AI Pro: $8.99/month or $84.99/year. 100 AI questions/day, 10 AI chart reads/day, Macro Strategy, Positioning, Funding & OI, RSI Screener, Markets, Macro & FX, buyer/seller control, long/short data.
+- Desk Pro: $23.99/month or $229.99/year. 200 AI questions/day, 30 AI chart reads/day, Whales, ULIS, full web terminal.
 - Billing is through Google Play on Android. Manage or cancel in Google Play > Payments & subscriptions.
 - Restore purchases: More > Restore purchases, or Settings.
 - Web and Play subscriptions link through the same Firebase email. Sign in with the same email on both.

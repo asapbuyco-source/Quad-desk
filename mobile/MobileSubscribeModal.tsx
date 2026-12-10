@@ -42,7 +42,7 @@ const MobileSubscribeModal: React.FC<Props> = ({ open, plan, context, onClose, o
               <Sparkles size={12} className="text-brand-accent" />
               <span className="text-[11px] font-bold text-white">AI Pro</span>
             </div>
-            <div className="mt-1 font-mono text-[20px] font-black text-white">$9<span className="text-[9px] text-slate-500">/mo</span></div>
+            <div className="mt-1 font-mono text-[20px] font-black text-white">$8.99<span className="text-[9px] text-slate-500">/mo</span></div>
             <ul className="mt-2 space-y-1">
               {['100 AI questions/day', 'All AI Pro desks', 'Chart AI reads'].map(f => (
                 <li key={f} className="flex items-start gap-1 text-[8px] leading-tight text-slate-400"><Check size={8} className="mt-0.5 shrink-0 text-emerald-400" />{f}</li>
@@ -54,7 +54,7 @@ const MobileSubscribeModal: React.FC<Props> = ({ open, plan, context, onClose, o
               <Crown size={12} className="text-purple-300" />
               <span className="text-[11px] font-bold text-white">Desk Pro</span>
             </div>
-            <div className="mt-1 font-mono text-[20px] font-black text-white">$24<span className="text-[9px] text-slate-500">/mo</span></div>
+            <div className="mt-1 font-mono text-[20px] font-black text-white">$23.99<span className="text-[9px] text-slate-500">/mo</span></div>
             <ul className="mt-2 space-y-1">
               {['200 AI questions/day', 'Whales + ULIS', 'Full web terminal'].map(f => (
                 <li key={f} className="flex items-start gap-1 text-[8px] leading-tight text-slate-400"><Check size={8} className="mt-0.5 shrink-0 text-purple-300" />{f}</li>
