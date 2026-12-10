@@ -113,12 +113,16 @@ const MobileSupport: React.FC<Props> = ({ plan, userEmail, onBack }) => {
       if (ready) {
         window.setTimeout(() => openForwardWith(finalMessages), 250);
       }
-    } catch {
+    } catch (e: any) {
+      const raw = String(e?.message || '');
+      const limited = /too many ai requests|daily limit/i.test(raw);
       setMessages([...next, {
         role: 'assistant',
-        content: 'I could not reach the support AI. You can still send your issue to the team using the Forward to team button.',
+        content: limited
+          ? raw
+          : 'I could not reach the support AI. You can still send your issue to the team using the Forward to team button.',
       }]);
-      setError('Support AI is unavailable. You can forward the issue directly.');
+      setError(limited ? raw : 'Support AI is unavailable. You can forward the issue directly.');
     } finally {
       setBusy(false);
     }
@@ -217,6 +221,7 @@ const MobileSupport: React.FC<Props> = ({ plan, userEmail, onBack }) => {
           <textarea
             ref={taRef}
             value={input}
+            maxLength={1200}
             onChange={event => setInput(event.target.value)}
             onKeyDown={event => {
               if (event.key === 'Enter' && !event.shiftKey) {

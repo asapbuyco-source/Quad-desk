@@ -1,4 +1,4 @@
-# Release notes - Quant Desk AI 1.0.10
+# Release notes - Quant Desk AI 1.0.11
 
 ## What's new (Play Console)
 
@@ -11,6 +11,8 @@ AI-first crypto desk: live cross-venue prices, movable charts, CVD, funding, liq
 ## Full
 
 - **Coin icons** — real currency marks next to every symbol in the header selector, Desk, Market, Chart, CVD, Markets, Screener, Funding, Liquidations, Alerts, ULIS and Whales. 2066 logos are bundled offline; newer tickers fall back to a colored letter badge.
+- **Venue logos** — Binance, Coinbase, Bybit, OKX and other public exchange marks beside venue names in the cross-venue list, CVD venue cards and web cross-venue table.
+- **AI limits** — 6 AI requests per minute across chat, support and chart, a 50-message daily support cap, 1200-character prompts and trimmed message history.
 - **Brighter navigation** — the bottom nav buttons are now near-white instead of grey for better readability.
 - **Desk home** — the app now opens on a compact desk with live price, funding, open interest, CVD control, taker flow, liquidations, long/short positioning and a 1-minute tape.
 - **Ask the desk** — quick AI prompt on the home screen with one-tap questions for long/short, flow, funding and liquidations. AI moves to the second tab.

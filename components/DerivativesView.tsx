@@ -3,6 +3,7 @@ import { RefreshCw, ArrowUpRight, ArrowDownRight, Layers, Radio, Building2, Tren
 import { apiFetch } from '../utils/apiClient';
 import { useStore } from '../store';
 import { PageHeader, HeatCell, signedColor } from './Premium';
+import VenueIcon from './VenueIcon';
 
 interface VenueRow {
   price?: number;
@@ -207,7 +208,9 @@ const DerivativesView: React.FC = () => {
               <tbody>
                 {Object.entries(venues).map(([name, v]) => (
                   <tr key={name} className="border-b border-white/[0.03] last:border-0 hover:bg-white/[0.02]">
-                    <td className="px-4 py-3 font-medium capitalize text-slate-200">{name}</td>
+                    <td className="px-4 py-3 font-medium capitalize text-slate-200">
+                      <span className="flex items-center gap-2"><VenueIcon venue={name} size={14} />{name}</span>
+                    </td>
                     <td className="px-4 py-3 text-right font-mono text-slate-300">{v.error ? '—' : usd(v.price)}</td>
                     <td className={`px-4 py-3 text-right font-mono ${(v.funding_rate ?? 0) >= 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
                       {v.error ? '—' : pct(v.funding_rate)}

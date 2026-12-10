@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Send, Sparkles, Loader2, ArrowUpRight, TrendingUp, Flame, Globe2, Trash2 } from 'lucide-react';
+import { Send, Sparkles, Loader2, Flame, Globe2, Trash2 } from 'lucide-react';
+import CoinIcon from './CoinIcon';
 import { runAssistant, AssistantMessage } from '../utils/groq';
 import { buildAIContext } from './aiContext';
 import { loadSignals } from './signals';
@@ -159,8 +160,8 @@ const MobileChat: React.FC<Props> = ({ symbol, plan, seed, onUpgrade }) => {
   };
 
   const suggestions = [
-    { icon: <TrendingUp size={12} />, text: `Read ${base} flow` },
-    { icon: <ArrowUpRight size={12} />, text: `Long or short ${base}?` },
+    { icon: <CoinIcon symbol={base} size={14} />, text: `Read ${base} flow` },
+    { icon: <CoinIcon symbol={base} size={14} />, text: `Long or short ${base}?` },
     { icon: <Flame size={12} />, text: 'Where are liquidations?' },
     { icon: <Globe2 size={12} />, text: 'Macro trend right now?' },
   ];
@@ -246,6 +247,7 @@ const MobileChat: React.FC<Props> = ({ symbol, plan, seed, onUpgrade }) => {
             <textarea
               ref={taRef}
               value={input}
+              maxLength={1200}
               onChange={e => setInput(e.target.value)}
               onFocus={keepComposerVisible}
               onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}

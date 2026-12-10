@@ -3,6 +3,7 @@ import { Activity, RefreshCw, Sparkles, TrendingDown, TrendingUp } from 'lucide-
 import { getJson } from './api';
 import { usd } from './MobileUI';
 import CoinIcon from './CoinIcon';
+import VenueIcon from '../components/VenueIcon';
 
 type Tf = '1m' | '5m' | '15m' | '1h' | '4h';
 const TFS: Tf[] = ['1m', '5m', '15m', '1h', '4h'];
@@ -184,7 +185,9 @@ const MobileCVD: React.FC<{ symbol: string; onAskAI?: (prompt: string) => void }
         <div className="grid grid-cols-3 gap-1.5">
           {venues.map(([name, v]) => (
             <div key={name} className="rounded-xl border border-white/5 bg-white/[0.03] px-2 py-2">
-              <div className="text-[8px] font-bold uppercase tracking-wider text-slate-500">{VENUE_LABEL[name] || name}</div>
+              <div className="flex items-center gap-1 text-[8px] font-bold uppercase tracking-wider text-slate-500">
+                <VenueIcon venue={name} size={10} /> {VENUE_LABEL[name] || name}
+              </div>
               {v.error ? (
                 <div className="mt-0.5 font-mono text-[10px] text-slate-500">—</div>
               ) : (

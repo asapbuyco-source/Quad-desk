@@ -1,4 +1,5 @@
 import type { BookSummary, TapeSummary, TechnicalSummary } from './aiMarketData';
+import { assertAiBurst, MAX_MESSAGE_CHARS } from './aiThrottle';
 
 const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const MODEL = 'openai/gpt-oss-120b';
@@ -47,6 +48,7 @@ export async function runGroqAnalysis(
         technicals?: TechnicalSummary | null;
     }
 ): Promise<GroqAnalysisResult> {
+    assertAiBurst('chart');
     const apiKey = getGroqApiKey();
     if (!apiKey) {
         throw new Error('GROQ_API_KEY not set. Add VITE_GROQ_API_KEY to .env or set it in Settings.');
@@ -140,6 +142,7 @@ export async function runAssistant(
     context: string,
     onToken?: (delta: string) => void,
 ): Promise<string> {
+    assertAiBurst('assistant');
     const apiKey = getGroqApiKey();
     if (!apiKey || apiKey === DEFAULT_API_KEY) {
         throw new Error('AI is not configured. Add VITE_GROQ_API_KEY.');
@@ -187,7 +190,10 @@ ${context}`;
         headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
             model: ASSISTANT_MODEL,
-            messages: [{ role: 'system', content: system }, ...messages.slice(-8)],
+            messages: [
+                { role: 'system', content: system },
+                ...messages.slice(-8).map(m => ({ ...m, content: String(m.content || '').slice(0, MAX_MESSAGE_CHARS) })),
+            ],
             temperature: 0.3,
             max_tokens: 800,
             reasoning_effort: 'medium',

@@ -1,4 +1,5 @@
 import { getGroqApiKey, type AssistantMessage } from './groq';
+import { assertAiBurst, checkAiDaily, MAX_MESSAGE_CHARS } from './aiThrottle';
 
 const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const SUPPORT_MODEL = 'openai/gpt-oss-20b';
@@ -110,6 +111,11 @@ export async function runSupportAgent(
   messages: AssistantMessage[],
   session: { platform?: string; plan?: string; email?: string } = {},
 ): Promise<string> {
+  assertAiBurst('support');
+  const daily = checkAiDaily('support', 50);
+  if (!daily.ok) {
+    throw new Error('Support AI daily limit reached. Email support@quantdeskterminal.com or use Forward to team.');
+  }
   const apiKey = getGroqApiKey();
   if (!apiKey) throw new Error('Support AI is not configured. Add VITE_GROQ_API_KEY.');
   const res = await fetch(GROQ_API_URL, {
@@ -117,7 +123,10 @@ export async function runSupportAgent(
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model: SUPPORT_MODEL,
-      messages: [{ role: 'system', content: systemPrompt(session) }, ...messages.slice(-12)],
+      messages: [
+        { role: 'system', content: systemPrompt(session) },
+        ...messages.slice(-12).map(m => ({ ...m, content: String(m.content || '').slice(0, MAX_MESSAGE_CHARS) })),
+      ],
       temperature: 0.25,
       max_tokens: 600,
       reasoning_effort: 'low',

@@ -2,12 +2,13 @@ import React, { useEffect, useState } from 'react';
 import {
   Activity, ArrowDownRight, ArrowDownToLine, ArrowUpFromLine, ArrowUpRight, BarChart3,
   Building2, CircleDollarSign, Globe2, Landmark, LineChart, LockKeyhole, Percent, RefreshCw,
-  Scale, ShieldCheck, TrendingDown, TrendingUp, Waves, Zap,
+  Scale, ShieldCheck, TrendingDown, TrendingUp, Waves,
 } from 'lucide-react';
 import { getJson } from './api';
 import type { PlanState } from './billing';
 import { usd } from './MobileUI';
 import CoinIcon from './CoinIcon';
+import VenueIcon from '../components/VenueIcon';
 
 const price = (n: number) => n ? n.toLocaleString(undefined, { maximumFractionDigits: 2 }) : '—';
 const pct = (n: number | null | undefined) => n == null ? '—' : `${n >= 0 ? '+' : ''}${n.toFixed(3)}%`;
@@ -167,7 +168,7 @@ const MobileMarket: React.FC<{ symbol: string; plan: PlanState; onUpgrade: () =>
             <div key={key} className="flex items-center justify-between gap-2 border-b border-white/[0.04] px-3 py-2.5 last:border-0">
               <div className="flex min-w-0 items-center gap-2">
                 <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg ${meta.color}`}>
-                  {key.includes('perp') || key === 'bybit' || key === 'okx' || key === 'hyperliquid' ? <Zap size={11} /> : <Globe2 size={11} />}
+                  <VenueIcon venue={key} size={13} />
                 </span>
                 <div className="min-w-0">
                   <div className="truncate text-[11px] text-slate-200">{meta.label}</div>
