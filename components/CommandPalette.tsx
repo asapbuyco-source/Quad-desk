@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, CornerDownLeft } from 'lucide-react';
 import { useStore } from '../store';
+import CoinIcon from './CoinIcon';
 
 const TABS = [
   ['dashboard', 'Desk'], ['watchlist', 'Watchlist & Alerts'], ['charting', 'Chart'],
@@ -46,7 +47,7 @@ const CommandPalette: React.FC = () => {
     const tabs = TABS.filter(([, label]) => !needle || label.toLowerCase().includes(needle))
       .map(([id, label]) => ({ kind: 'tab' as const, id, label }));
     const syms = SYMBOLS.filter(s => !needle || s.toLowerCase().includes(needle))
-      .map(s => ({ kind: 'symbol' as const, id: s, label: `${s.replace('USDT', '')} / USDT` }));
+      .map(s => ({ kind: 'symbol' as const, id: s, label: `${s.replace('USDT', '')} / USDT`, icon: s }));
     return [...tabs, ...syms].slice(0, 10);
   }, [q]);
 
@@ -85,6 +86,7 @@ const CommandPalette: React.FC = () => {
               className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left ${i === idx ? 'bg-brand-accent/15 text-white' : 'text-slate-300 hover:bg-white/5'}`}>
               <span className="flex items-center gap-2 text-xs">
                 <span className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[8px] uppercase text-slate-500">{item.kind === 'tab' ? 'board' : 'symbol'}</span>
+                {item.kind === 'symbol' && <CoinIcon symbol={item.id} size={13} />}
                 {item.label}
               </span>
               {i === idx && <CornerDownLeft size={12} className="text-slate-500" />}

@@ -5,7 +5,7 @@ import {
   readAlerts, requestAlertPermission, saveAlerts,
   type AlertDirection, type PriceAlert,
 } from './alerts';
-import CoinIcon from './CoinIcon';
+import CoinIcon from '../components/CoinIcon';
 
 const SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'DOGEUSDT'];
 

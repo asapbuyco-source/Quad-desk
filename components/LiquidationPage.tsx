@@ -2,6 +2,7 @@
 import { Flame, RefreshCw, ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import { apiFetch } from '../utils/apiClient';
 import { PageHeader, SkeletonRows } from './Premium';
+import CoinIcon from './CoinIcon';
 import { useStore } from '../store';
 
 interface Cluster { price: number; long_usd: number; short_usd: number; total_usd: number; count: number }
@@ -180,6 +181,7 @@ const LiquidationPage: React.FC = () => {
                     {x.side === 'long'
                       ? <ArrowDownRight size={12} className="text-rose-400" />
                       : <ArrowUpRight size={12} className="text-emerald-400" />}
+                    <CoinIcon symbol={x.symbol} size={13} />
                     <span className="font-mono text-[11px] text-slate-300">{x.symbol.replace('USDT', '')}</span>
                     <span className="font-mono text-[8px] uppercase text-slate-600">{x.venue || 'binance'}</span>
                     <span className="font-mono text-[9px] text-slate-600">{time(x.t)}</span>

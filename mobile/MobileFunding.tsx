@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Gauge } from 'lucide-react';
 import { getJson } from './api';
 import { Card, Empty, Label, MobilePage, num, pct, usd } from './MobileUI';
-import CoinIcon from './CoinIcon';
+import CoinIcon from '../components/CoinIcon';
 
 interface FundingRow { symbol: string; funding_rate: number; mark_price: number }
 interface Heat { highest: FundingRow[]; lowest: FundingRow[]; count: number; as_of?: string }

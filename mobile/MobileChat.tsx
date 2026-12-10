@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Send, Sparkles, Loader2, Flame, Globe2, Trash2 } from 'lucide-react';
-import CoinIcon from './CoinIcon';
+import CoinIcon from '../components/CoinIcon';
 import { runAssistant, AssistantMessage } from '../utils/groq';
 import { buildAIContext } from './aiContext';
 import { loadSignals } from './signals';

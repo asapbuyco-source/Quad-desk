@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Activity, RefreshCw, Sparkles, TrendingDown, TrendingUp } from 'lucide-react';
 import { getJson } from './api';
 import { usd } from './MobileUI';
-import CoinIcon from './CoinIcon';
+import CoinIcon from '../components/CoinIcon';
 import VenueIcon from '../components/VenueIcon';
 
 type Tf = '1m' | '5m' | '15m' | '1h' | '4h';

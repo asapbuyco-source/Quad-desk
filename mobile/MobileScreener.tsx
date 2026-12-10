@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Thermometer } from 'lucide-react';
 import { getJson } from './api';
 import { Empty, MobilePage, num, pct, usd } from './MobileUI';
-import CoinIcon from './CoinIcon';
+import CoinIcon from '../components/CoinIcon';
 
 interface RsiRow { symbol: string; price: number; change_24h: number; volume_usd: number; rsi: Record<string, number | null>; rsi_avg: number | null }
 interface RsiResponse { as_of: string; rows: RsiRow[]; count: number; overbought: number; oversold: number }

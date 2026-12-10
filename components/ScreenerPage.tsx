@@ -2,6 +2,7 @@
 import { Thermometer, RefreshCw } from 'lucide-react';
 import { cachedJson, readCached } from '../utils/cachedFetch';
 import { PageHeader, rsiColor, SkeletonRows } from './Premium';
+import CoinIcon from './CoinIcon';
 
 interface RsiRow {
   symbol: string;
@@ -136,8 +137,11 @@ const ScreenerPage: React.FC = () => {
               {rows.map(r => (
                 <tr key={r.symbol} className="border-b border-white/[0.03] last:border-0 hover:bg-white/[0.02]">
                   <td className="px-3 py-2 font-mono text-[12px] text-slate-200">
-                    {r.symbol.replace('USDT', '')}
-                    <span className="ml-1 text-[9px] text-slate-600">USDT</span>
+                    <span className="flex items-center gap-1.5">
+                      <CoinIcon symbol={r.symbol} size={13} />
+                      {r.symbol.replace('USDT', '')}
+                      <span className="text-[9px] text-slate-600">USDT</span>
+                    </span>
                   </td>
                   <td className="px-3 py-2 text-right font-mono text-[12px] text-slate-300">
                     {r.price >= 1 ? r.price.toLocaleString(undefined, { maximumFractionDigits: 2 })

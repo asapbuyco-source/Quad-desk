@@ -6,7 +6,7 @@ import {
 import { getJson } from './api';
 import type { PlanState } from './billing';
 import { num, pct, usd } from './MobileUI';
-import CoinIcon from './CoinIcon';
+import CoinIcon from '../components/CoinIcon';
 
 type DeskTarget = 'chart' | 'cvd' | 'market' | 'funding' | 'liquidations' | 'positioning' | 'alerts' | 'risk';
 

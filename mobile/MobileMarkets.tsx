@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Globe2 } from 'lucide-react';
 import { getJson } from './api';
 import { Card, Empty, Label, MobilePage, pct } from './MobileUI';
-import CoinIcon from './CoinIcon';
+import CoinIcon from '../components/CoinIcon';
 
 interface CompareRow { symbol: string; change_pct: number; vol_pct: number; beta: number; corr: number }
 interface CompareResp { days: number; symbols: string[]; matrix: number[][]; rows: CompareRow[]; as_of?: string }

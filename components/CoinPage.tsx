@@ -3,6 +3,7 @@ import { Bitcoin, RefreshCw } from 'lucide-react';
 import { cachedJson } from '../utils/cachedFetch';
 import { useStore } from '../store';
 import { PageHeader, Sparkline, EmptyState } from './Premium';
+import CoinIcon from './CoinIcon';
 
 interface PremiumPoint { t: number; premium: number; coinbase: number; binance: number }
 interface PremiumResp {
@@ -106,9 +107,9 @@ const CoinPage: React.FC = () => {
           <div className="flex items-center gap-1 rounded-lg border border-white/10 bg-black/30 p-0.5">
             {COINS.map(c => (
               <button key={c} onClick={() => setCoin(c)}
-                className={`rounded-md px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${
+                className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${
                   coin === c ? 'bg-brand-accent/20 text-brand-accent' : 'text-slate-500 hover:text-slate-300'}`}>
-                {c}
+                <CoinIcon symbol={c} size={12} />{c}
               </button>
             ))}
           </div>

@@ -4,6 +4,7 @@ import { useStore } from '../store';
 import { Layers, ArrowUpCircle, ArrowDownCircle, MinusCircle, RefreshCw, Clock, Eye, Ban } from 'lucide-react';
 import { LineChart, Line, ResponsiveContainer, YAxis, ReferenceLine } from 'recharts';
 import { TimeframeData } from '../types';
+import CoinIcon from './CoinIcon';
 
 const motion = m as any;
 
@@ -190,7 +191,7 @@ const BiasMatrixView: React.FC = () => {
                 <div className="flex items-center gap-4">
                     <div className="flex flex-col items-end">
                         <span className="text-xs text-zinc-500 font-mono uppercase tracking-wider">Active Asset</span>
-                        <span className="text-xl font-bold text-white font-mono">{activeSymbol}</span>
+                        <span className="flex items-center gap-1.5 text-xl font-bold text-white font-mono"><CoinIcon symbol={activeSymbol} size={18} />{activeSymbol}</span>
                     </div>
                     <button
                         onClick={() => refreshBiasMatrix()}

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Globe2, RefreshCw } from 'lucide-react';
 import { cachedJson, readCached } from '../utils/cachedFetch';
 import { PageHeader, HeatCell, SkeletonRows } from './Premium';
+import CoinIcon from './CoinIcon';
 
 interface CompareRow { symbol: string; change_pct: number; vol_pct: number; beta: number; corr: number }
 interface CompareResp { as_of?: string; days: number; symbols: string[]; matrix: number[][]; rows: CompareRow[]; error?: string }
@@ -88,7 +89,7 @@ const MarketsPage: React.FC = () => {
             <div className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3">
               {(alt?.alts || []).map(a => (
                 <div key={a.symbol} className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[10px] text-slate-400">{a.symbol.replace('USDT', '')}</span>
+                  <span className="flex items-center gap-1 font-mono text-[10px] text-slate-400"><CoinIcon symbol={a.symbol} size={11} />{a.symbol.replace('USDT', '')}</span>
                   <span className={`font-mono text-[10px] font-bold ${a.vs_btc >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                     {a.vs_btc >= 0 ? '+' : ''}{a.vs_btc}%
                   </span>
@@ -144,7 +145,9 @@ const MarketsPage: React.FC = () => {
             <tbody>
               {(cmp?.rows || []).map(r => (
                 <tr key={r.symbol} className="border-b border-white/[0.03] last:border-0 hover:bg-white/[0.02]">
-                  <td className="px-4 py-2 font-mono text-[12px] text-slate-200">{r.symbol.replace('USDT', '')}</td>
+                  <td className="px-4 py-2 font-mono text-[12px] text-slate-200">
+                    <span className="flex items-center gap-1.5"><CoinIcon symbol={r.symbol} size={13} />{r.symbol.replace('USDT', '')}</span>
+                  </td>
                   <td className={`px-4 py-2 text-right font-mono text-[12px] ${r.change_pct >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                     {r.change_pct >= 0 ? '+' : ''}{r.change_pct}%
                   </td>

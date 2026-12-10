@@ -4,7 +4,7 @@ import { getJson } from './api';
 import { loadSignals, SignalBundle } from './signals';
 import { Card, Label, MobilePage, usd } from './MobileUI';
 import MobileAICard from './MobileAICard';
-import CoinIcon from './CoinIcon';
+import CoinIcon from '../components/CoinIcon';
 
 interface Level { leverage: number; side: 'long' | 'short'; price: number; distance_pct: number; notional_usd: number }
 interface Model { levels: Level[]; price: number; oi_usd: number; long_share: number }

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ExternalLink, Wallet } from 'lucide-react';
 import { getJson } from './api';
 import { Card, Empty, Label, MobilePage, usd } from './MobileUI';
-import CoinIcon from './CoinIcon';
+import CoinIcon from '../components/CoinIcon';
 
 interface Position { coin: string; side: 'long' | 'short'; notional: number; entry: number; pnl: number; leverage?: number | null; liq?: string | null }
 interface Whale { address: string; account_value: number; position_count: number; long_usd: number; short_usd: number; positions: Position[] }

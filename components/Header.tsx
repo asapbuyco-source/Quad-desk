@@ -5,6 +5,7 @@ import { AnimatePresence, motion as m } from 'framer-motion';
 import { useStore } from '../store';
 import { isAdminEmail, PAYWALL_ENABLED } from '../utils/entitlements';
 import { cachedJson } from '../utils/cachedFetch';
+import CoinIcon from './CoinIcon';
 
 const motion = m as any;
 
@@ -83,11 +84,14 @@ const Header: React.FC = () => {
                                             }}
                                             className="w-full flex items-center justify-between px-4 py-3 hover:bg-white/5 transition-colors group"
                                         >
-                                            <div className="flex flex-col items-start">
-                                                <span className={`text-sm font-bold ${activeSymbol === asset.id ? 'text-white' : 'text-slate-400 group-hover:text-zinc-200'}`}>
-                                                    {asset.label}
-                                                </span>
-                                                <span className="text-[10px] text-slate-600 font-mono">{asset.name}</span>
+                                            <div className="flex items-center gap-2.5">
+                                                <CoinIcon symbol={asset.id} size={20} />
+                                                <div className="flex flex-col items-start">
+                                                    <span className={`text-sm font-bold ${activeSymbol === asset.id ? 'text-white' : 'text-slate-400 group-hover:text-zinc-200'}`}>
+                                                        {asset.label}
+                                                    </span>
+                                                    <span className="text-[10px] text-slate-600 font-mono">{asset.name}</span>
+                                                </div>
                                             </div>
                                             {activeSymbol === asset.id && <Check size={14} className="text-brand-accent" />}
                                         </button>
@@ -98,7 +102,8 @@ const Header: React.FC = () => {
                     </AnimatePresence>
 
                     <div className="flex items-baseline gap-3 lg:gap-4 overflow-hidden">
-                        <h1 className="text-xl lg:text-3xl font-bold text-white tracking-tight font-sans truncate">
+                        <h1 className="flex items-center gap-2 text-xl lg:text-3xl font-bold text-white tracking-tight font-sans truncate">
+                            <CoinIcon symbol={metrics.pair} size={20} />
                             {metrics.pair}
                         </h1>
                         <div className="flex items-center gap-2 lg:gap-3">

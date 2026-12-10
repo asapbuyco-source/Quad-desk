@@ -20,7 +20,7 @@ import { getAuthJson } from './api';
 import { mobileAuth } from './firebase';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import logoMark from './assets/logo-mark.png';
-import CoinIcon from './CoinIcon';
+import CoinIcon from '../components/CoinIcon';
 
 const MobileAlerts = lazy(() => import('./MobileAlerts'));
 const MobileCVD = lazy(() => import('./MobileCVD'));

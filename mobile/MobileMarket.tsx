@@ -7,7 +7,7 @@ import {
 import { getJson } from './api';
 import type { PlanState } from './billing';
 import { usd } from './MobileUI';
-import CoinIcon from './CoinIcon';
+import CoinIcon from '../components/CoinIcon';
 import VenueIcon from '../components/VenueIcon';
 
 const price = (n: number) => n ? n.toLocaleString(undefined, { maximumFractionDigits: 2 }) : '—';

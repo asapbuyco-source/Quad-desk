@@ -4,6 +4,7 @@ import { apiFetch } from '../utils/apiClient';
 import { useStore } from '../store';
 import { PageHeader, HeatCell, signedColor } from './Premium';
 import VenueIcon from './VenueIcon';
+import CoinIcon from './CoinIcon';
 
 interface VenueRow {
   price?: number;
@@ -246,7 +247,7 @@ const DerivativesView: React.FC = () => {
               <div className="space-y-1">
                 {(col.rows || []).map(r => (
                   <div key={r.symbol} className="flex items-center justify-between rounded-lg px-2 py-1.5 hover:bg-white/[0.03]">
-                    <span className="font-mono text-[12px] text-slate-300">{r.symbol}</span>
+                    <span className="flex items-center gap-1.5 font-mono text-[12px] text-slate-300"><CoinIcon symbol={r.symbol} size={13} />{r.symbol}</span>
                     <span className={`font-mono text-[12px] font-bold ${col.tone}`}>{pct(r.funding_rate)}</span>
                   </div>
                 ))}
@@ -321,7 +322,9 @@ const DerivativesView: React.FC = () => {
               <tbody>
                 {(oi?.rows || []).map(r => (
                   <tr key={r.symbol} className="border-b border-white/[0.03] last:border-0 hover:bg-white/[0.02]">
-                    <td className="px-4 py-2.5 font-mono text-[12px] text-slate-200">{r.symbol}</td>
+                    <td className="px-4 py-2.5 font-mono text-[12px] text-slate-200">
+                      <span className="flex items-center gap-1.5"><CoinIcon symbol={r.symbol} size={13} />{r.symbol}</span>
+                    </td>
                     <td className="px-4 py-2.5 text-right font-mono text-slate-300">{usd(r.oi_usd)}</td>
                     <td className={`px-4 py-2.5 text-right font-mono ${r.oi_change_pct >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                       {r.oi_change_pct >= 0 ? '+' : ''}{r.oi_change_pct}%

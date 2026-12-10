@@ -4,6 +4,7 @@ import { cachedJson, readCached } from '../utils/cachedFetch';
 import { useStore } from '../store';
 import { trackEvent } from '../utils/track';
 import { PageHeader } from './Premium';
+import CoinIcon from './CoinIcon';
 
 interface RsiRow {
   symbol: string;
@@ -140,7 +141,9 @@ const WatchlistPage: React.FC = () => {
                 const ch = r?.change_24h;
                 return (
                   <tr key={sym} className="border-b border-white/[0.03] last:border-0 hover:bg-white/[0.02]">
-                    <td className="px-4 py-2.5 font-mono text-[12px] text-slate-200">{sym.replace('USDT', '')}<span className="ml-1 text-[9px] text-slate-600">USDT</span></td>
+                    <td className="px-4 py-2.5 font-mono text-[12px] text-slate-200">
+                      <span className="flex items-center gap-1.5"><CoinIcon symbol={sym} size={13} />{sym.replace('USDT', '')}<span className="text-[9px] text-slate-600">USDT</span></span>
+                    </td>
                     <td className="px-4 py-2.5 text-right font-mono text-[12px] text-slate-300">{price === undefined ? '—' : fmtPrice(price)}</td>
                     <td className={`px-4 py-2.5 text-right font-mono text-[12px] ${ch === undefined ? 'text-slate-500' : ch >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                       {ch === undefined ? '—' : `${ch >= 0 ? '+' : ''}${ch}%`}
@@ -215,6 +218,7 @@ const WatchlistPage: React.FC = () => {
                 <div key={a.id} className="flex items-center justify-between rounded-lg px-2 py-1.5 hover:bg-white/[0.03]">
                   <div className="flex items-center gap-2">
                     <span className={`h-1.5 w-1.5 rounded-full ${a.triggeredAt ? 'bg-slate-600' : 'bg-emerald-400'}`} />
+                    <CoinIcon symbol={a.symbol} size={12} />
                     <span className="font-mono text-[11px] text-slate-300">{a.symbol.replace('USDT', '')}</span>
                     <span className="font-mono text-[10px] text-slate-500">{a.direction} {a.price}</span>
                   </div>

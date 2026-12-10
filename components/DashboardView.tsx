@@ -8,6 +8,7 @@ import { motion as m } from 'framer-motion';
 import { useStore } from '../store';
 import { cachedJson } from '../utils/cachedFetch';
 import MiniPriceChart from './MiniPriceChart';
+import CoinIcon from './CoinIcon';
 import { Gauge, Flame, Users, Activity, Waves, Globe2 } from 'lucide-react';
 
 const motion = m as any;
@@ -85,7 +86,7 @@ const ContextStrip: React.FC<{ symbol: string }> = ({ symbol }) => {
     <div className="grid h-full grid-cols-2 gap-2 lg:grid-cols-6">
       <div className="premium-card flex flex-col justify-center px-3 py-1.5">
         <div className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-wider text-slate-500">
-          <Gauge size={11} /> {symbol.replace('USDT', '')} funding
+          <Gauge size={11} /> <CoinIcon symbol={symbol} size={11} /> {symbol.replace('USDT', '')} funding
         </div>
         <div className={`mt-0.5 font-mono text-base font-black ${fundingPct === undefined ? 'text-slate-500' : fundingPct >= 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
           {fundingPct === undefined ? '—' : `${fundingPct >= 0 ? '+' : ''}${fundingPct.toFixed(4)}%`}

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Flame } from 'lucide-react';
 import { getJson } from './api';
 import { Card, Empty, Label, MobilePage, num, pct, usd } from './MobileUI';
-import CoinIcon from './CoinIcon';
+import CoinIcon from '../components/CoinIcon';
 
 interface Largest { t: string; symbol: string; venue?: string; side: 'long' | 'short'; price: number; notional: number }
 interface LiquidationResponse {

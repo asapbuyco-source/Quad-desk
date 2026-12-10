@@ -6,7 +6,7 @@ import {
 import { getJson } from './api';
 import { biasLabel, loadSignals, SignalBundle } from './signals';
 import { buildAIContext } from './aiContext';
-import CoinIcon from './CoinIcon';
+import CoinIcon from '../components/CoinIcon';
 import { runAssistant } from '../utils/groq';
 import type { PlanState } from './billing';
 import MobileRiskModal from './MobileRiskModal';
