@@ -5,6 +5,7 @@ import {
   readAlerts, requestAlertPermission, saveAlerts,
   type AlertDirection, type PriceAlert,
 } from './alerts';
+import CoinIcon from './CoinIcon';
 
 const SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'DOGEUSDT'];
 
@@ -163,6 +164,7 @@ const MobileAlerts: React.FC<{ symbol: string; onBack?: () => void }> = ({ symbo
           <div key={a.id} className="flex items-center justify-between rounded-xl border border-white/5 bg-white/[0.03] px-3 py-2.5">
             <div>
               <div className="flex items-center gap-2">
+                <CoinIcon symbol={a.symbol} size={14} />
                 <span className="font-mono text-[12px] font-bold text-white">{a.symbol.replace('USDT', '')}</span>
                 <span className={`font-mono text-[9px] uppercase ${a.direction === 'above' ? 'text-emerald-400' : 'text-rose-400'}`}>{a.direction}</span>
               </div>
@@ -186,7 +188,7 @@ const MobileAlerts: React.FC<{ symbol: string; onBack?: () => void }> = ({ symbo
         {triggered.slice(0, 10).map(a => (
           <div key={a.id} className="flex items-center justify-between rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2 opacity-70">
             <div>
-              <span className="font-mono text-[11px] text-slate-300">{a.symbol.replace('USDT', '')}</span>
+              <span className="flex items-center gap-1.5 font-mono text-[11px] text-slate-300"><CoinIcon symbol={a.symbol} size={13} />{a.symbol.replace('USDT', '')}</span>
               <span className="ml-2 font-mono text-[9px] text-slate-500">{a.direction} ${a.price.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
             </div>
             <span className="font-mono text-[8px] uppercase text-amber-400">triggered</span>

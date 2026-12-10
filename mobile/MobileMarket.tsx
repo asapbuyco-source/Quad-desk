@@ -7,6 +7,7 @@ import {
 import { getJson } from './api';
 import type { PlanState } from './billing';
 import { usd } from './MobileUI';
+import CoinIcon from './CoinIcon';
 
 const price = (n: number) => n ? n.toLocaleString(undefined, { maximumFractionDigits: 2 }) : '—';
 const pct = (n: number | null | undefined) => n == null ? '—' : `${n >= 0 ? '+' : ''}${n.toFixed(3)}%`;
@@ -115,7 +116,7 @@ const MobileMarket: React.FC<{ symbol: string; plan: PlanState; onUpgrade: () =>
         <div className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-brand-accent/20 blur-3xl" />
         <div className="flex items-center justify-between">
           <span className="flex items-center gap-1.5 rounded-full bg-black/25 px-2 py-1 font-mono text-[9px] uppercase tracking-wider text-slate-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> {symbol.replace('USDT', '')}
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> <CoinIcon symbol={symbol} size={12} /> {symbol.replace('USDT', '')}
           </span>
           <span className={`flex items-center gap-1 font-mono text-[10px] font-bold ${changeTone}`}>
             {change >= 0 ? <TrendingUp size={11} /> : <TrendingDown size={11} />}{pct(change)}

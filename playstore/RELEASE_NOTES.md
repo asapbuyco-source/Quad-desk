@@ -1,8 +1,8 @@
-# Release notes - Quant Desk AI 1.0.9
+# Release notes - Quant Desk AI 1.0.10
 
 ## What's new (Play Console)
 
-Desk-first home with Pro locks on long/short and liquidity data, a timed Pro offer, and a new customer-service AI that forwards tickets to the team. AI Analyze now draws entry, stop and TP. Price alerts keep checking across every tab while the app is open.
+Real coin icons next to every currency, a brighter bottom nav, and an AI that now reads order-book depth and chart technicals. Desk-first home with Pro locks, a timed Pro offer, customer-service AI, and AI Analyze with entry, stop and TP on the chart.
 
 ## Short (Play Console, < 500 chars)
 
@@ -10,6 +10,8 @@ AI-first crypto desk: live cross-venue prices, movable charts, CVD, funding, liq
 
 ## Full
 
+- **Coin icons** — real currency marks next to every symbol in the header selector, Desk, Market, Chart, CVD, Markets, Screener, Funding, Liquidations, Alerts, ULIS and Whales. 2066 logos are bundled offline; newer tickers fall back to a colored letter badge.
+- **Brighter navigation** — the bottom nav buttons are now near-white instead of grey for better readability.
 - **Desk home** — the app now opens on a compact desk with live price, funding, open interest, CVD control, taker flow, liquidations, long/short positioning and a 1-minute tape.
 - **Ask the desk** — quick AI prompt on the home screen with one-tap questions for long/short, flow, funding and liquidations. AI moves to the second tab.
 - **Pro data locks** — Free users see blurred long/short and liquidity data on Desk, and buyer/seller control on Market, with a clear AI Pro unlock.

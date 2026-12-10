@@ -6,6 +6,7 @@ import {
 import { getJson } from './api';
 import { biasLabel, loadSignals, SignalBundle } from './signals';
 import { buildAIContext } from './aiContext';
+import CoinIcon from './CoinIcon';
 import { runAssistant } from '../utils/groq';
 import type { PlanState } from './billing';
 import MobileRiskModal from './MobileRiskModal';
@@ -451,6 +452,7 @@ const MobileChart: React.FC<{
         <div className="flex items-center justify-between">
           <div>
             <div className="flex items-center gap-2">
+              <CoinIcon symbol={base} size={16} />
               <span className="text-[13px] font-black tracking-wider text-white">{base}</span>
               <span className="font-mono text-[13px] text-slate-200">${fmt(close)}</span>
               <span className={`flex items-center gap-0.5 font-mono text-[10px] ${up ? 'text-emerald-400' : 'text-rose-400'}`}>

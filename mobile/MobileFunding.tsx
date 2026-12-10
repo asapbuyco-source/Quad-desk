@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Gauge } from 'lucide-react';
 import { getJson } from './api';
 import { Card, Empty, Label, MobilePage, num, pct, usd } from './MobileUI';
+import CoinIcon from './CoinIcon';
 
 interface FundingRow { symbol: string; funding_rate: number; mark_price: number }
 interface Heat { highest: FundingRow[]; lowest: FundingRow[]; count: number; as_of?: string }
@@ -92,7 +93,7 @@ const MobileFunding: React.FC<{ symbol: string; onBack: () => void }> = ({ symbo
           <Label>Crowded longs</Label>
           {(heat?.highest || []).slice(0, 4).map(r => (
             <div key={r.symbol} className="mt-1 flex items-center justify-between font-mono text-[10px]">
-              <span className="text-slate-300">{r.symbol.replace('USDT', '')}</span>
+              <span className="flex items-center gap-1.5 text-slate-300"><CoinIcon symbol={r.symbol} size={12} />{r.symbol.replace('USDT', '')}</span>
               <span className="text-rose-400">{pct(r.funding_rate * 100, 3)}</span>
             </div>
           ))}
@@ -101,7 +102,7 @@ const MobileFunding: React.FC<{ symbol: string; onBack: () => void }> = ({ symbo
           <Label>Crowded shorts</Label>
           {(heat?.lowest || []).slice(0, 4).map(r => (
             <div key={r.symbol} className="mt-1 flex items-center justify-between font-mono text-[10px]">
-              <span className="text-slate-300">{r.symbol.replace('USDT', '')}</span>
+              <span className="flex items-center gap-1.5 text-slate-300"><CoinIcon symbol={r.symbol} size={12} />{r.symbol.replace('USDT', '')}</span>
               <span className="text-emerald-400">{pct(r.funding_rate * 100, 3)}</span>
             </div>
           ))}
@@ -121,7 +122,7 @@ const MobileFunding: React.FC<{ symbol: string; onBack: () => void }> = ({ symbo
         {(oi?.rows || []).slice(0, 10).map(r => (
           <div key={r.symbol} className="flex items-center justify-between border-b border-white/[0.04] px-3 py-2 last:border-0">
             <div>
-              <div className="font-mono text-[11px] text-white">{r.symbol.replace('USDT', '')}</div>
+              <div className="flex items-center gap-1.5 font-mono text-[11px] text-white"><CoinIcon symbol={r.symbol} size={13} />{r.symbol.replace('USDT', '')}</div>
               <div className="font-mono text-[8px] text-slate-500">OI {usd(r.oi_usd)}</div>
             </div>
             <div className="text-right">

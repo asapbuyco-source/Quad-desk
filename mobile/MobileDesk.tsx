@@ -6,6 +6,7 @@ import {
 import { getJson } from './api';
 import type { PlanState } from './billing';
 import { num, pct, usd } from './MobileUI';
+import CoinIcon from './CoinIcon';
 
 type DeskTarget = 'chart' | 'cvd' | 'market' | 'funding' | 'liquidations' | 'positioning' | 'alerts' | 'risk';
 
@@ -148,7 +149,7 @@ const MobileDesk: React.FC<Props> = ({ symbol, plan, onAskAI, onUpgrade, onOpen 
         <div className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-brand-accent/20 blur-3xl" />
         <div className="flex items-center justify-between">
           <span className="flex items-center gap-1.5 rounded-full bg-black/25 px-2 py-1 font-mono text-[9px] uppercase tracking-wider text-slate-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> {base}
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> <CoinIcon symbol={base} size={12} /> {base}
           </span>
           <span className={`flex items-center gap-1 font-mono text-[10px] font-bold ${change >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
             {change >= 0 ? <TrendingUp size={11} /> : <TrendingDown size={11} />}{pct(change)}

@@ -3,8 +3,8 @@
 This is the exact information to enter when creating the app and publishing it. It is written for the current build:
 
 - Package: **`com.quantdesk.ai`**
-- Version: **1.0.9 (versionCode 10)**
-- Upload bundle: `playstore/quant-desk-ai-1.0.9-release.aab`
+- Version: **1.0.10 (versionCode 11)**
+- Upload bundle: `playstore/quant-desk-ai-1.0.10-release.aab`
 - Upload key: `android/keystore/quantdesk-upload.jks` (credentials in `android/keystore.properties`, both gitignored)
 
 Play Store uses the **AAB** for production. The APK is only for sideloading and local testing.
@@ -311,7 +311,7 @@ Manual alternative: Play Console → Monetize with Play → Products → Subscri
 ### Internal testing (first)
 
 1. Testing → Internal testing → Create new release.
-2. Upload `playstore/quant-desk-ai-1.0.9-release.aab`.
+2. Upload `playstore/quant-desk-ai-1.0.10-release.aab`.
 3. Add your Google account as a tester.
 4. Install from the Play link.
 5. Test subscribe, restore, cancel and manage subscription.
@@ -336,9 +336,9 @@ Release notes are in `playstore/RELEASE_NOTES.md`.
 
 | Field | Value |
 |---|---|
-| Artifact | `playstore/quant-desk-ai-1.0.9-release.aab` |
-| versionCode | `10` |
-| versionName | `1.0.9` |
+| Artifact | `playstore/quant-desk-ai-1.0.10-release.aab` |
+| versionCode | `11` |
+| versionName | `1.0.10` |
 | Package | `com.quantdesk.ai` |
 | Min SDK | 24 |
 | Target SDK | 36 |

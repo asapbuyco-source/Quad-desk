@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Activity, RefreshCw, Sparkles, TrendingDown, TrendingUp } from 'lucide-react';
 import { getJson } from './api';
 import { usd } from './MobileUI';
+import CoinIcon from './CoinIcon';
 
 type Tf = '1m' | '5m' | '15m' | '1h' | '4h';
 const TFS: Tf[] = ['1m', '5m', '15m', '1h', '4h'];
@@ -99,8 +100,8 @@ const MobileCVD: React.FC<{ symbol: string; onAskAI?: (prompt: string) => void }
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-[15px] font-bold text-white">CVD</h1>
-              <span className="rounded-full border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-wider text-slate-400">
-                {tf} · {symbol.replace('USDT', '')}
+              <span className="flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-wider text-slate-400">
+                <CoinIcon symbol={symbol} size={11} /> {tf} · {symbol.replace('USDT', '')}
               </span>
             </div>
             <p className="mt-0.5 font-mono text-[8px] text-slate-500">

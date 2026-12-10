@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Globe2 } from 'lucide-react';
 import { getJson } from './api';
 import { Card, Empty, Label, MobilePage, pct } from './MobileUI';
+import CoinIcon from './CoinIcon';
 
 interface CompareRow { symbol: string; change_pct: number; vol_pct: number; beta: number; corr: number }
 interface CompareResp { days: number; symbols: string[]; matrix: number[][]; rows: CompareRow[]; as_of?: string }
@@ -64,7 +65,7 @@ const MobileMarkets: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         </div>
         {(compare?.rows || []).map(r => (
           <div key={r.symbol} className="grid grid-cols-[1fr_repeat(4,minmax(0,0.6fr))] gap-1 border-b border-white/[0.04] px-2 py-2 last:border-0">
-            <span className="font-mono text-[10px] font-bold text-white">{r.symbol.replace('USDT', '')}</span>
+            <span className="flex items-center gap-1.5 font-mono text-[10px] font-bold text-white"><CoinIcon symbol={r.symbol} size={13} />{r.symbol.replace('USDT', '')}</span>
             <span className={`text-right font-mono text-[9px] ${r.change_pct >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>{pct(r.change_pct)}</span>
             <span className="text-right font-mono text-[9px] text-slate-400">{r.beta.toFixed(2)}</span>
             <span className="text-right font-mono text-[9px] text-slate-400">{r.corr.toFixed(2)}</span>
@@ -100,7 +101,7 @@ const MobileMarkets: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       <div className="mt-2 space-y-1.5">
         {(alt?.alts || []).slice(0, 8).map(r => (
           <div key={r.symbol} className="flex items-center justify-between rounded-xl border border-white/5 bg-white/[0.03] px-3 py-2">
-            <span className="font-mono text-[10px] text-slate-300">{r.symbol.replace('USDT', '')}</span>
+            <span className="flex items-center gap-1.5 font-mono text-[10px] text-slate-300"><CoinIcon symbol={r.symbol} size={13} />{r.symbol.replace('USDT', '')}</span>
             <div className="flex gap-3 font-mono text-[9px]">
               <span className={r.change_pct >= 0 ? 'text-emerald-400' : 'text-rose-400'}>{pct(r.change_pct)}</span>
               <span className={r.vs_btc >= 0 ? 'text-emerald-400/70' : 'text-rose-400/70'}>vs BTC {pct(r.vs_btc)}</span>

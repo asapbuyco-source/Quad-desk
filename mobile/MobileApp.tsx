@@ -20,6 +20,7 @@ import { getAuthJson } from './api';
 import { mobileAuth } from './firebase';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import logoMark from './assets/logo-mark.png';
+import CoinIcon from './CoinIcon';
 
 const MobileAlerts = lazy(() => import('./MobileAlerts'));
 const MobileCVD = lazy(() => import('./MobileCVD'));
@@ -270,13 +271,16 @@ const MobileApp: React.FC = () => {
             </div>
           </div>
           <div className="flex items-center gap-1.5">
-            <select
-              value={symbol}
-              onChange={e => setSymbol(e.target.value)}
-              className="rounded-lg border border-white/10 bg-black/40 px-2 py-1.5 font-mono text-[10px] text-slate-300 outline-none"
-            >
-              {SYMBOLS.map(s => <option key={s} value={s}>{s.replace('USDT', '')}</option>)}
-            </select>
+            <div className="flex items-center gap-1 rounded-lg border border-white/10 bg-black/40 pl-1.5">
+              <CoinIcon symbol={symbol} size={14} />
+              <select
+                value={symbol}
+                onChange={e => setSymbol(e.target.value)}
+                className="bg-transparent py-1.5 pr-1.5 font-mono text-[10px] text-slate-300 outline-none"
+              >
+                {SYMBOLS.map(s => <option key={s} value={s}>{s.replace('USDT', '')}</option>)}
+              </select>
+            </div>
             <button
               onClick={openAlerts}
               aria-label="Price alerts"
@@ -390,7 +394,7 @@ const MobileApp: React.FC = () => {
               key={item.id}
               onClick={() => setTab(item.id)}
               className={`flex flex-col items-center gap-1 py-2.5 text-[9px] font-bold uppercase tracking-wider transition-colors ${
-                navActive === item.id ? 'text-brand-accent' : 'text-slate-500'
+                navActive === item.id ? 'text-brand-accent' : 'text-slate-200 active:text-white'
               }`}
             >
               {item.icon}

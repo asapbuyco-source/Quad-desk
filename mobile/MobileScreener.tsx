@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Thermometer } from 'lucide-react';
 import { getJson } from './api';
 import { Empty, MobilePage, num, pct, usd } from './MobileUI';
+import CoinIcon from './CoinIcon';
 
 interface RsiRow { symbol: string; price: number; change_24h: number; volume_usd: number; rsi: Record<string, number | null>; rsi_avg: number | null }
 interface RsiResponse { as_of: string; rows: RsiRow[]; count: number; overbought: number; oversold: number }
@@ -54,7 +55,7 @@ const MobileScreener: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         {rows.map(r => (
           <div key={r.symbol} className="grid grid-cols-[1fr_repeat(4,minmax(0,0.55fr))] gap-1 border-b border-white/[0.04] px-2 py-2 last:border-0">
             <div className="min-w-0">
-              <div className="font-mono text-[10px] font-bold text-white">{r.symbol.replace('USDT', '')}</div>
+              <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold text-white"><CoinIcon symbol={r.symbol} size={13} />{r.symbol.replace('USDT', '')}</div>
               <div className="font-mono text-[8px] text-slate-500">${num(r.price)} · {pct(r.change_24h)}</div>
             </div>
             {timeframes.slice(0, 3).map(t => (
@@ -74,7 +75,7 @@ const MobileScreener: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       <div className="mt-4 overflow-hidden rounded-xl border border-white/5">
         {rows.slice(0, 5).map(r => (
           <div key={`vol-${r.symbol}`} className="flex items-center justify-between border-b border-white/[0.04] px-3 py-2 last:border-0">
-            <span className="font-mono text-[10px] text-slate-300">{r.symbol.replace('USDT', '')}</span>
+            <span className="flex items-center gap-1.5 font-mono text-[10px] text-slate-300"><CoinIcon symbol={r.symbol} size={13} />{r.symbol.replace('USDT', '')}</span>
             <span className="font-mono text-[9px] text-slate-500">24h volume {usd(r.volume_usd)}</span>
           </div>
         ))}

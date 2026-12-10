@@ -4,6 +4,7 @@ import { getJson } from './api';
 import { loadSignals, SignalBundle } from './signals';
 import { Card, Label, MobilePage, usd } from './MobileUI';
 import MobileAICard from './MobileAICard';
+import CoinIcon from './CoinIcon';
 
 interface Level { leverage: number; side: 'long' | 'short'; price: number; distance_pct: number; notional_usd: number }
 interface Model { levels: Level[]; price: number; oi_usd: number; long_share: number }
@@ -160,7 +161,7 @@ const MobileULIS: React.FC<{ symbol: string; onBack: () => void; onAskAI?: (prom
             <div className="mt-2 grid grid-cols-3 gap-1.5">
               {heat.map(h => (
                 <div key={h.pair} className="rounded-lg border border-white/5 bg-white/[0.03] px-2 py-1.5">
-                  <div className="text-[8px] font-bold uppercase tracking-wider text-slate-500">{h.pair.replace('USDT', '')}</div>
+                  <div className="flex items-center gap-1 text-[8px] font-bold uppercase tracking-wider text-slate-500"><CoinIcon symbol={h.pair} size={10} />{h.pair.replace('USDT', '')}</div>
                   <div className={`font-mono text-[12px] font-bold ${Math.abs(h.zScore) > 2 ? 'text-amber-300' : 'text-slate-200'}`}>{h.zScore >= 0 ? '+' : ''}{h.zScore.toFixed(2)}</div>
                   <div className="font-mono text-[7px] text-slate-500">z-score</div>
                 </div>

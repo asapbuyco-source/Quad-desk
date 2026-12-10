@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Flame } from 'lucide-react';
 import { getJson } from './api';
 import { Card, Empty, Label, MobilePage, num, pct, usd } from './MobileUI';
+import CoinIcon from './CoinIcon';
 
 interface Largest { t: string; symbol: string; venue?: string; side: 'long' | 'short'; price: number; notional: number }
 interface LiquidationResponse {
@@ -83,6 +84,7 @@ const MobileLiquidations: React.FC<{ symbol: string; onBack: () => void }> = ({ 
           <div key={`${x.t}-${i}`} className="flex items-center justify-between border-b border-white/[0.04] px-3 py-2 last:border-0">
             <div>
               <div className="flex items-center gap-1.5">
+                <CoinIcon symbol={x.symbol} size={13} />
                 <span className="font-mono text-[11px] font-bold text-white">{x.symbol.replace('USDT', '')}</span>
                 <span className={`font-mono text-[8px] uppercase ${x.side === 'long' ? 'text-rose-400' : 'text-emerald-400'}`}>{x.side}</span>
               </div>
