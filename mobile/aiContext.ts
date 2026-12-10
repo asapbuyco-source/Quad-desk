@@ -1,4 +1,5 @@
 import { getJson } from './api';
+import { summarizeTechnicals } from '../utils/aiMarketData';
 
 /**
  * Compact live snapshot for the mobile assistant. Same sources as the web
@@ -7,7 +8,7 @@ import { getJson } from './api';
 export async function buildAIContext(symbol: string): Promise<string> {
   const sym = (symbol || 'BTCUSDT').toUpperCase();
   const base = sym.replace('USDT', '').replace('/USDT', '');
-  const [fut, pos, fund, heat, news, macro, fx, liq, rsi, alt, whales, live, cvd, flow, opt] =
+  const [fut, pos, fund, heat, news, macro, fx, liq, rsi, alt, whales, live, cvd, flow, opt, depth, hist] =
     await Promise.all([
       getJson<any>(`/coin-futures?symbol=${sym}`, { ttlMs: 45000, timeoutMs: 15000 }).catch(() => null),
       getJson<any>(`/positioning?symbol=${sym}&period=1h&limit=24`, { ttlMs: 45000, timeoutMs: 15000 }).catch(() => null),
@@ -26,6 +27,8 @@ export async function buildAIContext(symbol: string): Promise<string> {
       (base === 'BTC' || base === 'ETH')
         ? getJson<any>(`/options?currency=${base}`, { ttlMs: 120000, timeoutMs: 18000 }).catch(() => null)
         : Promise.resolve(null),
+      getJson<any>(`/depth?symbol=${sym}`, { ttlMs: 8000, timeoutMs: 12000 }).catch(() => null),
+      getJson<any>(`/history?symbol=${sym}&interval=1h&limit=120`, { ttlMs: 60000, timeoutMs: 15000 }).catch(() => null),
     ]);
 
   const rsiRows = rsi?.rows || [];
@@ -92,6 +95,18 @@ export async function buildAIContext(symbol: string): Promise<string> {
         oi_usd: v.oi_usd, volume_24h: v.volume_24h, error: v.error,
       }])),
     } : null,
+    order_book: depth ? {
+      as_of: depth.as_of,
+      aggregate: depth.aggregate,
+      venues: Object.fromEntries(Object.entries(depth.venues || {}).map(([k, v]: any) => [k, v?.error
+        ? { error: v.error }
+        : {
+            best_bid: v.best_bid, best_ask: v.best_ask, spread_bps: v.spread_bps,
+            imbalance_pct: v.imbalance_pct, bid_usd_top10: v.bid_usd_top10, ask_usd_top10: v.ask_usd_top10,
+            bid_walls: v.bid_walls, ask_walls: v.ask_walls, bands: v.bands,
+          }])),
+    } : null,
+    technicals_1h: (hist as any[])?.length ? summarizeTechnicals(hist as any[]) : null,
     cvd: cvd ? {
       as_of: cvd.as_of, interval: cvd.interval, summary: cvd.summary, venues: cvd.venues,
       recent: (cvd.series || []).slice(-6).map((s: any) => ({

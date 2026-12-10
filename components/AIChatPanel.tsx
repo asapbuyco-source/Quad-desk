@@ -4,6 +4,7 @@ import { useStore } from '../store';
 import { isAdminEmail, AI_DAILY_LIMIT } from '../utils/entitlements';
 import { cachedJson } from '../utils/cachedFetch';
 import { runAssistant, AssistantMessage } from '../utils/groq';
+import { summarizeBook, summarizeTape, summarizeTechnicals } from '../utils/aiMarketData';
 import { trackEvent } from '../utils/track';
 
 const USAGE_KEY = 'qd.ai.usage.v1';
@@ -56,7 +57,8 @@ const AIChatPanel: React.FC = () => {
   const context = async (): Promise<string> => {
     const sym = activeSymbol || 'BTCUSDT';
     const base = sym.replace('USDT', '');
-    const [fut, pos, fund, opt, news, macro, fx, heat, oi, alt, whales, liq, rsi, live, cvd] = await Promise.all([
+    const s = useStore.getState();
+    const [fut, pos, fund, opt, news, macro, fx, heat, oi, alt, whales, liq, rsi, live, cvd, flow] = await Promise.all([
       cachedJson<any>(`/coin-futures?symbol=${sym}`, { ttlMs: 60000, timeoutMs: 20000 }).catch(() => null),
       cachedJson<any>(`/positioning?symbol=${sym}&period=1h&limit=24`, { ttlMs: 60000, timeoutMs: 20000 }).catch(() => null),
       cachedJson<any>(`/funding-history?symbol=${sym}&limit=21`, { ttlMs: 120000, timeoutMs: 20000 }).catch(() => null),
@@ -74,8 +76,19 @@ const AIChatPanel: React.FC = () => {
       cachedJson<any>('/rsi-screener?universe=20', { ttlMs: 300000, timeoutMs: 25000 }).catch(() => null),
       cachedJson<any>(`/live-market?symbol=${sym}`, { ttlMs: 15000, timeoutMs: 15000 }).catch(() => null),
       cachedJson<any>(`/cvd?symbol=${sym}&interval=5m&limit=96`, { ttlMs: 30000, timeoutMs: 20000 }).catch(() => null),
+      cachedJson<any>(`/order-flow?symbol=${sym}`, { ttlMs: 30000, timeoutMs: 20000 }).catch(() => null),
     ]);
     const rsiRows = rsi?.rows || [];
+    const tf = (t: any) => (t ? { bias: t.bias, spark: (t.sparkline || []).slice(-5) } : null);
+    const liqEvents = (s.liquidityEvents || []).slice(0, 100).reduce(
+      (acc: any, e: any) => {
+        const usd = Math.abs((e.after || 0) - (e.before || 0)) * (e.price || 0);
+        const key = (e.kind || 'OTHER').toLowerCase();
+        acc[key] = Math.round((acc[key] || 0) + usd);
+        return acc;
+      },
+      {},
+    );
     return JSON.stringify({
       app: {
         boards: 'Desk, AI Workspace, Chart, Coin Explorer, Markets, Positioning, RSI Screener, Liquidations, Whales, Funding & OI, Order Flow, Depth, Liquidity, Bias, Regime, Macro, Intel, Analytics, Pricing, Settings',
@@ -88,6 +101,47 @@ const AIChatPanel: React.FC = () => {
       current: {
         tab: activeTab, symbol: sym, price: metrics.price, change24h: metrics.change,
         watchlist, activeAlerts: priceAlerts.filter(a => !a.triggeredAt).length,
+      },
+      order_book: summarizeBook(s.market.bids, s.market.asks, s.market.metrics.price),
+      tape: summarizeTape(s.market.recentTrades),
+      technicals: s.market.candles.length
+        ? { interval: s.config.interval, ...(summarizeTechnicals(s.market.candles) || {}) }
+        : null,
+      microstructure: {
+        ofi: s.market.metrics.ofi,
+        vpin_toxicity: s.market.metrics.toxicity,
+        institutional_cvd: s.market.metrics.institutionalCVD,
+        retail_long_pct: s.market.metrics.retailSentiment,
+        z_score: s.market.metrics.zScore,
+        bayesian_posterior: s.market.metrics.bayesianPosterior,
+        skewness: s.market.metrics.skewness,
+        kurtosis: s.market.metrics.kurtosis,
+        regime: s.market.metrics.regime,
+        cvd_context: s.market.metrics.cvdContext,
+        session: s.market.metrics.session,
+        safety: s.market.metrics.safetyStatus,
+        cofi: s.cofi,
+      },
+      market_regime: {
+        type: s.regime.regimeType, trend: s.regime.trendDirection, atr: s.regime.atr,
+        range: s.regime.rangeSize, volatility_percentile: s.regime.volatilityPercentile,
+      },
+      bias_matrix: {
+        daily: tf(s.biasMatrix.daily), h4: tf(s.biasMatrix.h4),
+        h1: tf(s.biasMatrix.h1), m5: tf(s.biasMatrix.m5),
+      },
+      ai_tactical: {
+        probability: s.aiTactical.probability, scenario: s.aiTactical.scenario,
+        entry: s.aiTactical.entryLevel, exit: s.aiTactical.exitLevel, stop: s.aiTactical.stopLevel,
+      },
+      liquidity_structure: {
+        sweep_count: s.liquidity.sweeps.length,
+        last_sweeps: s.liquidity.sweeps.slice(-3).map((x: any) => ({ side: x.side, price: x.price })),
+        bos_count: s.liquidity.bos.length,
+        last_bos: s.liquidity.bos.slice(-3).map((x: any) => ({ direction: x.direction, price: x.price })),
+        fvg_count: s.liquidity.fvg.length,
+        last_fvg: s.liquidity.fvg.slice(-3).map((x: any) => ({ direction: x.direction, start: x.startPrice, end: x.endPrice, resolved: x.resolved })),
+        book_events_usd_100: liqEvents,
       },
       futures: fut ? {
         price: fut.price, basis_pct: fut.basis_pct, funding_rate: fut.funding_rate,
@@ -150,6 +204,12 @@ const AIChatPanel: React.FC = () => {
         recent: (cvd.series || []).slice(-8).map((s: any) => ({
           t: s.t, close: s.close, delta_usd: s.delta_usd, cvd_usd: s.cvd_usd,
         })),
+      } : null,
+      order_flow: flow ? {
+        intervals: flow.intervals,
+        spot: flow.spot?.intervals ?? null,
+        perp: flow.perp?.intervals ?? null,
+        perp_approx: flow.perp?.approx ?? false,
       } : null,
     });
   };

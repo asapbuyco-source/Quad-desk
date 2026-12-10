@@ -1591,6 +1591,137 @@ async def live_market(symbol: str = "BTCUSDT"):
     return out
 
 
+def _depth_side(levels: Any) -> List[tuple]:
+    """Normalise exchange book rows ([price, size, ...]) to (price, size) floats."""
+    out: List[tuple] = []
+    for row in levels or []:
+        try:
+            price, size = float(row[0]), float(row[1])
+        except Exception:
+            continue
+        if price > 0 and size > 0:
+            out.append((price, size))
+    return out
+
+
+def _summarize_book(bids: List[tuple], asks: List[tuple], top: int = 10) -> Dict[str, Any]:
+    bids = sorted(bids, key=lambda x: -x[0])
+    asks = sorted(asks, key=lambda x: x[0])
+    best_bid = bids[0][0] if bids else None
+    best_ask = asks[0][0] if asks else None
+    mid = (best_bid + best_ask) / 2 if best_bid and best_ask else None
+
+    bid_usd = sum(p * q for p, q in bids[:top])
+    ask_usd = sum(p * q for p, q in asks[:top])
+    total = bid_usd + ask_usd
+
+    bands: Dict[str, Any] = {}
+    if mid:
+        for pct in (0.25, 0.5, 1.0):
+            hi, lo = mid * (1 + pct / 100), mid * (1 - pct / 100)
+            b = sum(p * q for p, q in bids if p >= lo)
+            a = sum(p * q for p, q in asks if p <= hi)
+            bands[f"{pct}pct"] = {
+                "bid_usd": round(b), "ask_usd": round(a),
+                "ratio": round(b / a, 2) if a else None,
+            }
+
+    def walls(side: List[tuple]) -> List[Dict[str, Any]]:
+        rows = sorted(side, key=lambda x: -(x[0] * x[1]))[:3]
+        return [{
+            "price": p, "size": round(q, 4), "usd": round(p * q),
+            "distance_pct": round((p / mid - 1) * 100, 3) if mid else None,
+        } for p, q in rows]
+
+    return {
+        "best_bid": best_bid,
+        "best_ask": best_ask,
+        "mid": round(mid, 2) if mid else None,
+        "spread_bps": round((best_ask - best_bid) / mid * 10000, 2) if best_bid and best_ask and mid else None,
+        "bid_usd_top10": round(bid_usd),
+        "ask_usd_top10": round(ask_usd),
+        "imbalance_pct": round(bid_usd / total * 100, 1) if total else None,
+        "levels": len(bids) + len(asks),
+        "bid_walls": walls(bids),
+        "ask_walls": walls(asks),
+        "bands": bands,
+    }
+
+
+@app.get("/depth")
+async def depth(symbol: str = "BTCUSDT"):
+    """Order-book depth: Binance spot/perp, Bybit and OKX with imbalance, walls and notional bands."""
+    sym = _norm_symbol(symbol)
+    now = time.time()
+    cache_key = f"depth:{sym}"
+    cached = _market_cache.get(cache_key)
+    if cached and now - cached[0] < 5:
+        return cached[1]
+
+    inst = _okx_inst(sym)
+    out: Dict[str, Any] = {"symbol": sym, "as_of": _now_iso(), "venues": {}, "aggregate": {}}
+
+    async with httpx.AsyncClient(timeout=10.0, headers={"User-Agent": "quant-desk/1.0"}) as client:
+        async def binance_spot():
+            d = (await client.get(f"{BINANCE_BASE}/api/v3/depth",
+                                  params={"symbol": sym, "limit": 100})).json()
+            return _summarize_book(_depth_side(d.get("bids")), _depth_side(d.get("asks")))
+
+        async def binance_perp():
+            d = (await client.get("https://fapi.binance.com/fapi/v1/depth",
+                                  params={"symbol": sym, "limit": 100})).json()
+            return _summarize_book(_depth_side(d.get("bids")), _depth_side(d.get("asks")))
+
+        async def bybit():
+            d = ((await client.get(f"{BYBIT_BASE}/v5/market/orderbook",
+                                   params={"category": "linear", "symbol": sym, "limit": 50})).json()
+                 .get("result") or {})
+            return _summarize_book(_depth_side(d.get("b")), _depth_side(d.get("a")))
+
+        async def okx():
+            await _okx_refresh_instruments(client)
+            d = ((await client.get(f"{OKX_BASE}/api/v5/market/books",
+                                   params={"instId": inst, "sz": 50})).json()
+                 .get("data") or [{}])[0]
+            # OKX book sizes are in contracts; convert to base units.
+            ct = float((OKX_INSTRUMENTS.get(inst) or {}).get("ctVal") or 1.0)
+            bids = [(p, q * ct) for p, q in _depth_side(d.get("bids"))]
+            asks = [(p, q * ct) for p, q in _depth_side(d.get("asks"))]
+            return _summarize_book(bids, asks)
+
+        names = ["binance_spot", "binance_perp", "bybit", "okx"]
+        rows = await asyncio.gather(
+            binance_spot(), binance_perp(), bybit(), okx(), return_exceptions=True,
+        )
+
+    for name, row in zip(names, rows):
+        out["venues"][name] = {"error": str(row)[:160]} if isinstance(row, Exception) else row
+
+    good = [(n, v) for n, v in out["venues"].items() if isinstance(v, dict) and not v.get("error")]
+    bid_usd = sum(v.get("bid_usd_top10") or 0 for _, v in good)
+    ask_usd = sum(v.get("ask_usd_top10") or 0 for _, v in good)
+    total = bid_usd + ask_usd
+    # Quotes are asynchronous across venues, so a single best bid/ask pair can
+    # cross. Report price/spread from one reference venue and sum USD separately.
+    ref_name, ref = next(
+        ((n, v) for n, v in good if n == "binance_perp"),
+        good[0] if good else (None, {}),
+    )
+    out["aggregate"] = {
+        "reference_venue": ref_name,
+        "best_bid": ref.get("best_bid"),
+        "best_ask": ref.get("best_ask"),
+        "spread_bps": ref.get("spread_bps"),
+        "bid_usd_top10_all_venues": round(bid_usd),
+        "ask_usd_top10_all_venues": round(ask_usd),
+        "imbalance_pct_all_venues": round(bid_usd / total * 100, 1) if total else None,
+        "venues_reporting": len(good),
+        "note": "price and spread from the reference venue; USD totals summed across venues",
+    }
+    _market_cache[cache_key] = (now, out)
+    return out
+
+
 @app.get("/cvd")
 async def cvd(symbol: str = "BTCUSDT", interval: str = "5m", limit: int = 96):
     """CVD from Binance candles plus live tape delta from Binance, Coinbase and Hyperliquid."""

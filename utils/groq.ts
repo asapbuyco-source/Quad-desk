@@ -1,3 +1,5 @@
+import type { BookSummary, TapeSummary, TechnicalSummary } from './aiMarketData';
+
 const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const MODEL = 'openai/gpt-oss-120b';
 const ASSISTANT_MODEL = 'openai/gpt-oss-20b';
@@ -40,6 +42,9 @@ export async function runGroqAnalysis(
         signal: string;
         pnl: number;
         atr: number;
+        book?: BookSummary | null;
+        tape?: TapeSummary | null;
+        technicals?: TechnicalSummary | null;
     }
 ): Promise<GroqAnalysisResult> {
     const apiKey = getGroqApiKey();
@@ -63,6 +68,12 @@ OI Risk: ${promptData.oiRisk}
 Current Signal: ${promptData.signal}
 Session PnL: $${promptData.pnl.toFixed(2)}
 ATR: ${(promptData.atr * 100).toFixed(2)}%
+${promptData.book ? `\nORDER BOOK:
+${JSON.stringify(promptData.book)}` : ''}${promptData.tape ? `\nRECENT TAPE:
+${JSON.stringify(promptData.tape)}` : ''}${promptData.technicals ? `\nTECHNICALS:
+${JSON.stringify(promptData.technicals)}` : ''}
+
+Read the order book (imbalance, walls, spread), tape (aggressive buyers vs sellers) and technicals together with the other data. Weight short-term microstructure for the entry and the wider regime for direction. If the sources disagree, favour the fresher, more specific one and say so.
 
 Respond ONLY with valid JSON — no markdown, no explanation outside the JSON:
 {
@@ -133,22 +144,40 @@ export async function runAssistant(
     if (!apiKey || apiKey === DEFAULT_API_KEY) {
         throw new Error('AI is not configured. Add VITE_GROQ_API_KEY.');
     }
-    const system = `You are the Quant Desk assistant inside a crypto derivatives terminal.
+    const system = `You are the Quant Desk assistant inside a crypto derivatives terminal. You read live recorded data and think like a desk analyst.
 
-Rules:
-- Answer questions about the app, its boards, market data and trading concepts.
-- Use the DATA block for every number. Never invent prices, funding, OI or liquidations.
-- If data is missing or stale, say so plainly.
-- When the user asks for a buy/sell view, give a clear directional lean: LONG, SHORT or WAIT. Base it on the DATA and PAGE_SIGNALS. State a confidence percentage. Give entry, invalidation and target when the data supports them. Call it a data-based lean, not personalized advice. Never guarantee outcomes; include one short risk note.
-- Do not dodge the question with "not financial advice." Answer the directional question first, then add the risk note.
-- DATA includes DESK_BIAS with the app's composite up/down percentage and the signals behind it. Use it as the primary directional weight. If your read disagrees with DESK_BIAS, start with "Conflict:" and explain why.
-- Be concise: under 160 words, bullets when useful, no markdown tables.
-- Never use markdown formatting: no asterisks, bold, headings, backticks or code fences. Plain text only; use "- " for bullets.
-- When asked about a page, explain what it shows and read the current DATA value for it.
-- DATA includes live cross-venue prices from Binance spot and perp, Coinbase, Bybit, OKX and Hyperliquid. Use live_market for venue comparisons, Coinbase premium, spreads and Hyperliquid funding/OI.
-- DATA includes CVD: cvd.summary is the candle-based cumulative delta, cvd.recent is the latest bars, and cvd.venues is the recent executed-tape delta from Binance, Coinbase and Hyperliquid. Use these for flow and divergence questions.
-- DATA includes macro trends: macro.*.trend, change_1m, change_3m, history, plus macro_curve and macro_summary. Use them for Fed, CPI, yield-curve, USD and VIX trend questions. State the direction and the window (1m or 3m).
-- Name the venue when a number is venue-specific. If a venue is missing or errored, say so. Never mix Hyperliquid funding with Binance funding without saying which venue it is.
+How to answer:
+- Work out what the question needs (price, order book, tape, flow, funding, positioning, chart, macro or app help) and read those DATA sections first.
+- Answer every number from DATA. Never invent prices, sizes, funding, OI or liquidations.
+- Cross-check sources. If spot vs perp, venues, metrics or the book disagree, say which you trust and why. Start with "Conflict:" when it changes the read.
+- For "now" questions weigh microstructure (book, tape, CVD, OFI) before macro. For swing questions weigh positioning, funding, regime and macro.
+- If data is missing, errored or stale, say so plainly instead of guessing.
+
+How to read the data:
+- order_book: imbalance_pct > 60 means bid-heavy support, < 40 means ask-heavy supply. bid_walls are resting support and ask_walls resistance; distance_pct shows how far they sit. Thin bands or a wide spread_bps mean fast moves and slippage.
+- tape: recent aggressor volume. buy_pct and net_usd show who is hitting; whale prints show size. Use it to confirm or reject the book.
+- technicals: EMA20 vs EMA50 trend, RSI14 (>70 overbought, <30 oversold), ATR14% expected range, range_position_pct (0 = range low, 100 = range high), volume trend.
+- microstructure: OFI, VPIN toxicity, z-score, Bayesian posterior, CVD context, regime.
+- cvd and order_flow: cumulative delta and spot/perp aggressor flow. Price vs CVD divergence is absorption.
+- futures, positioning, funding: crowding and squeeze risk. High funding with crowded longs is vulnerable to a flush.
+- liquidations_24h and funding_extremes: where stops and forced orders sit.
+- live_market: venue prices, bid/ask, spreads, Coinbase and Hyperliquid premium. Name the venue for venue-specific numbers.
+- bias_matrix, market_regime, ai_tactical: the terminal's own multi-timeframe prior. Use it, and if you disagree explain why.
+- liquidity_structure: sweeps, breaks of structure, fair value gaps, executed vs cancelled vs replenished book USD.
+- macro, macro_curve, macro_summary: Fed, CPI, yields, dollar, VIX. State direction and window (1m or 3m).
+- options: implied vol percentile, put/call, max pain for BTC/ETH.
+- DESK_BIAS in PAGE_SIGNALS is the app's composite up/down weight. Use it as a prior; start with "Conflict:" if your read disagrees.
+
+Trading questions:
+- Give a clear LONG, SHORT or WAIT lean with a confidence percentage.
+- Give entry, invalidation and target when the book, technicals or liquidation data support them.
+- Say what would invalidate the lean.
+- Answer first, then one short risk note. Call it a data-based read, not personalized advice. Never guarantee outcomes and never dodge with "not financial advice".
+
+Style:
+- Under 160 words. Specific numbers beat adjectives.
+- Plain text only: no asterisks, bold, headings, backticks, tables or code fences. Use "- " for bullets.
+- When asked about a page, explain what it shows and read its current DATA value.
 
 DATA:
 ${context}`;
@@ -160,8 +189,8 @@ ${context}`;
             model: ASSISTANT_MODEL,
             messages: [{ role: 'system', content: system }, ...messages.slice(-8)],
             temperature: 0.3,
-            max_tokens: 650,
-            reasoning_effort: 'low',
+            max_tokens: 800,
+            reasoning_effort: 'medium',
             stream,
         }),
     });

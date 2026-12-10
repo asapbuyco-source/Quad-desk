@@ -6,7 +6,7 @@ Step-by-step Play Console fields, declarations and data-safety answers: **`plays
 
 - **App name:** Quant Desk AI
 - **Package:** `com.quantdesk.ai`
-- **Version:** 1.0.8 (versionCode 9)
+- **Version:** 1.0.9 (versionCode 10)
 - **Category:** Finance
 - **Pricing:** Free to download, optional subscriptions
 - **Ads:** None
@@ -129,9 +129,9 @@ cd android
 ```
 
 Artifacts:
-- Debug APK: `playstore/quant-desk-ai-1.0.8-debug.apk`
-- Release APK: `playstore/quant-desk-ai-1.0.8-release.apk`
-- Play Store AAB: `playstore/quant-desk-ai-1.0.8-release.aab`
+- Debug APK: `playstore/quant-desk-ai-1.0.9-debug.apk`
+- Release APK: `playstore/quant-desk-ai-1.0.9-release.apk`
+- Play Store AAB: `playstore/quant-desk-ai-1.0.9-release.aab`
 - Android build outputs: `android/app/build/outputs/apk/` and `android/app/build/outputs/bundle/release/`
 
 Capacitor 8 requires **JDK 21**. Set `JAVA_HOME` before building, for example:

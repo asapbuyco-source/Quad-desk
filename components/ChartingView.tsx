@@ -8,6 +8,7 @@ import { Sparkles, Layers, Zap } from 'lucide-react';
 import { useStore } from '../store';
 import { PeriodType } from '../types';
 import { runGroqAnalysis } from '../utils/groq';
+import { summarizeBook, summarizeTape, summarizeTechnicals } from '../utils/aiMarketData';
 
 const motion = m as any;
 
@@ -24,6 +25,9 @@ const ChartingView: React.FC<ChartingViewProps> = ({ currentPeriod: propCurrentP
   const { liquidity, regime, aiTactical } = useStore(state => state);
   const botTrades = useStore(state => state.botTrades);
   const botSettings = useStore(state => state.botSettings);
+  const bids = useStore(state => state.market.bids);
+  const asks = useStore(state => state.market.asks);
+  const recentTrades = useStore(state => state.market.recentTrades);
   
   // Local state if not provided by props (for standalone usage if needed)
   const [localPeriod, setLocalPeriod] = useState<PeriodType>('20-PERIOD');
@@ -126,6 +130,9 @@ const ChartingView: React.FC<ChartingViewProps> = ({ currentPeriod: propCurrentP
               signal: botSettings.lastSignal || 'WAIT',
               pnl: botSettings.globalSessionPnl || 0,
               atr: botSettings.currentATR || 0,
+              book: summarizeBook(bids, asks, metrics.price),
+              tape: summarizeTape(recentTrades),
+              technicals: summarizeTechnicals(candles),
           });
           completeAiScan({
               verdict: result.verdict as any,
@@ -154,7 +161,7 @@ const ChartingView: React.FC<ChartingViewProps> = ({ currentPeriod: propCurrentP
               message: e.message?.substring(0, 100) || 'Unknown error'
           });
       }
-  }, [isScanning, cooldownRemaining, activeSymbol, metrics.price, metrics.change, botSettings, startAiScan, completeAiScan, addNotification]);
+  }, [isScanning, cooldownRemaining, activeSymbol, metrics.price, metrics.change, botSettings, bids, asks, recentTrades, candles, startAiScan, completeAiScan, addNotification]);
 
   return (
     <motion.div 

@@ -1,4 +1,4 @@
-# Release notes - Quant Desk AI 1.0.8
+# Release notes - Quant Desk AI 1.0.9
 
 ## What's new (Play Console)
 
@@ -18,6 +18,7 @@ AI-first crypto desk: live cross-venue prices, movable charts, CVD, funding, liq
 - **AI Analyze** — renamed from Analyze. Entry, stop and TP are shown as chart lines and chips, plus the AI read card.
 - **Alerts watcher** — price alerts now check every 20 seconds across every app tab while the app is open, not only while the Alerts page is visible. Android notifications still require permission.
 - **AI Desk** — ask about flow, funding, liquidations, CVD, macro or the chart. Live data is loaded before every answer. Ask for a long/short call and it gives a clear data-based lean with confidence, entry, invalidation and risk.
+- **Deeper AI context** — the assistant now reads cross-venue order-book depth (imbalance, walls, spreads, notional bands) and 1h chart technicals (trend, RSI, ATR, range position) alongside prices, CVD, funding, positioning, liquidations and macro. On the web it also reads the live book, tape, regime, bias matrix and liquidity events.
 - **AI memory** — recent conversation is saved on the device and restored on launch. Clear it from the chat header.
 - **Onboarding** — four quick screens covering the AI desk, chart tools, risk and plans. Reset it from Settings.
 - **Faster pages** — secondary desks are split into lazy-loaded chunks and prefetched in the background.
