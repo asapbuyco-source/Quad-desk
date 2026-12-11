@@ -91,6 +91,10 @@ const LiqMapPage: React.FC = () => {
     setLoading(true);
     try {
       const res = await apiFetch(`/liqmap?symbol=${encodeURIComponent(symbol)}&window=${win}&zoom=${zoom}`, { timeoutMs: 65000 });
+      if (!res.ok) {
+        setData({ error: `LiqMap endpoint returned ${res.status}. The backend may still be deploying — retry in a minute.` });
+        return;
+      }
       const body = await res.json();
       if (body?.disabled) {
         setData({ error: 'LiqMap backend is not configured. Set VITE_API_URL or use the production API.' });
