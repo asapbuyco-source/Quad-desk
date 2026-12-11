@@ -69,6 +69,10 @@ NEWSLETTER_FROM          verified Resend sender
 
 Without `FRED_API_KEY` the macro endpoint returns `FRED_API_KEY not configured`; without `MARKETAUX_API_KEY` headlines are empty. These are data-source limits, not outages.
 
+## BookMap history
+
+The Depth page's order-book collector records 8 spot venues every 5 minutes into `data/bookmap.sqlite` (override with `BOOKMAP_DB`). Railway's default filesystem is ephemeral, so attach a volume at `/app/data` — or point `BOOKMAP_DB` at a mounted path — if you want the heatmap history to survive deploys. Without a volume, history restarts with the container.
+
 ## Vercel proxy
 
 `vercel.json` rewrites:
