@@ -7,11 +7,20 @@
 __pycache__
 node_modules
 dist
+dist-mobile
 data
 logs
 reports
 scratch
 tests
+android
+playstore
+mobile
+components
+public
+resources
+assets
+scripts
 
 *.pyc
 *.pkl
