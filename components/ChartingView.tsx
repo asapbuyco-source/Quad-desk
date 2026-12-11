@@ -9,6 +9,7 @@ import { useStore } from '../store';
 import { PeriodType } from '../types';
 import { runGroqAnalysis } from '../utils/groq';
 import { summarizeBook, summarizeTape, summarizeTechnicals } from '../utils/aiMarketData';
+import { cachedJson } from '../utils/cachedFetch';
 
 const motion = m as any;
 
@@ -116,6 +117,11 @@ const ChartingView: React.FC<ChartingViewProps> = ({ currentPeriod: propCurrentP
       startAiScan();
       
       try {
+          const [depth, bookmap, liqmap] = await Promise.all([
+              cachedJson<any>(`/depth?symbol=${activeSymbol}`, { ttlMs: 30000, timeoutMs: 20000 }).catch(() => null),
+              cachedJson<any>(`/bookmap?symbol=${activeSymbol}&hours=6`, { ttlMs: 120000, timeoutMs: 30000 }).catch(() => null),
+              cachedJson<any>(`/liqmap?symbol=${activeSymbol}&window=24h&zoom=14`, { ttlMs: 120000, timeoutMs: 30000 }).catch(() => null),
+          ]);
           const result = await runGroqAnalysis({
               symbol: activeSymbol,
               price: metrics.price,
@@ -133,6 +139,19 @@ const ChartingView: React.FC<ChartingViewProps> = ({ currentPeriod: propCurrentP
               book: summarizeBook(bids, asks, metrics.price),
               tape: summarizeTape(recentTrades),
               technicals: summarizeTechnicals(candles),
+              depth: depth ? { aggregate: depth.aggregate, venues: depth.venues } : null,
+              bookmap: bookmap ? {
+                  latest: bookmap.latest,
+                  walls: (bookmap.walls || []).slice(0, 10),
+                  venues: (bookmap.venues || []).slice(0, 8),
+                  snapshots: (bookmap.frames || []).length,
+              } : null,
+              liqmap: liqmap ? {
+                  price: liqmap.price,
+                  clusters: liqmap.clusters,
+                  fuel: liqmap.fuel,
+                  totals_24h: liqmap.totals_24h,
+              } : null,
           });
           completeAiScan({
               verdict: result.verdict as any,
