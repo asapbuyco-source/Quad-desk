@@ -1,5 +1,5 @@
 ﻿import React, { useCallback, useEffect, useState } from 'react';
-import { Flame, RefreshCw, ArrowDownRight, ArrowUpRight } from 'lucide-react';
+import { Flame, RefreshCw, ArrowDownRight, ArrowUpRight, Grid2X2 } from 'lucide-react';
 import { apiFetch } from '../utils/apiClient';
 import { PageHeader, SkeletonRows } from './Premium';
 import CoinIcon from './CoinIcon';
@@ -96,6 +96,10 @@ const LiquidationPage: React.FC = () => {
           <button onClick={() => load(symbol, minutes)} disabled={loading}
             className="rounded-lg border border-white/10 p-1.5 text-slate-300 hover:bg-white/5 disabled:opacity-50">
             <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+          </button>
+          <button onClick={() => setActiveTab('liqmap')}
+            className="flex items-center gap-1.5 rounded-lg border border-brand-accent/30 bg-brand-accent/10 px-2.5 py-1.5 text-[10px] font-bold text-brand-accent hover:bg-brand-accent/20">
+            <Grid2X2 size={12} /> LiqMap
           </button>
         </PageHeader>
 

@@ -25,6 +25,7 @@ import CoinIcon from '../components/CoinIcon';
 const MobileAlerts = lazy(() => import('./MobileAlerts'));
 const MobileCVD = lazy(() => import('./MobileCVD'));
 const MobileLiquidations = lazy(() => import('./MobileLiquidations'));
+const MobileLiqMap = lazy(() => import('./MobileLiqMap'));
 const MobileFunding = lazy(() => import('./MobileFunding'));
 const MobilePositioning = lazy(() => import('./MobilePositioning'));
 const MobileScreener = lazy(() => import('./MobileScreener'));
@@ -41,7 +42,7 @@ const MobileSupport = lazy(() => import('./MobileSupport'));
 
 type Tab =
   | 'desk' | 'ai' | 'chart' | 'market' | 'cvd' | 'alerts' | 'more' | 'plans'
-  | 'liquidations' | 'funding' | 'positioning' | 'screener' | 'whales' | 'markets' | 'intel'
+  | 'liquidations' | 'liqmap' | 'funding' | 'positioning' | 'screener' | 'whales' | 'markets' | 'intel'
   | 'macro' | 'strategy' | 'ulis' | 'risk' | 'settings' | 'support';
 
 const SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'DOGEUSDT'];
@@ -64,6 +65,7 @@ const MobileApp: React.FC = () => {
     shot === 'alerts' ? 'alerts' :
     shot === 'plans' ? 'plans' :
     shot === 'liquidations' ? 'liquidations' :
+    shot === 'liqmap' ? 'liqmap' :
     shot === 'funding' ? 'funding' :
     shot === 'positioning' ? 'positioning' :
     shot === 'screener' ? 'screener' :
@@ -227,7 +229,7 @@ const MobileApp: React.FC = () => {
   };
 
   const back = () => setTab('more');
-  const morePages: Tab[] = ['more', 'plans', 'liquidations', 'funding', 'positioning', 'screener', 'whales', 'markets', 'intel', 'macro', 'strategy', 'ulis', 'risk', 'settings', 'support'];
+  const morePages: Tab[] = ['more', 'plans', 'liquidations', 'liqmap', 'funding', 'positioning', 'screener', 'whales', 'markets', 'intel', 'macro', 'strategy', 'ulis', 'risk', 'settings', 'support'];
   const navActive = morePages.includes(tab) ? 'more' : tab === 'cvd' ? 'desk' : tab;
 
   const finishOnboarding = (goPlans = false) => {
@@ -352,6 +354,7 @@ const MobileApp: React.FC = () => {
             />
           )}
           {tab === 'liquidations' && gated('liquidations', 'Liquidations', <MobileLiquidations symbol={symbol} onBack={back} />)}
+          {tab === 'liqmap' && gated('liqmap', 'LiqMap', <MobileLiqMap symbol={symbol} onBack={back} onAskAI={askAI} />)}
           {tab === 'funding' && gated('funding', 'Funding & OI', <MobileFunding symbol={symbol} onBack={back} />)}
           {tab === 'positioning' && gated('positioning', 'Positioning', <MobilePositioning symbol={symbol} onBack={back} />)}
           {tab === 'screener' && gated('screener', 'RSI Screener', <MobileScreener onBack={back} />)}

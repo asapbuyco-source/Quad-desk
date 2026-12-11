@@ -39,6 +39,7 @@ const DerivativesView = React.lazy(() => import('./components/DerivativesView'))
 const PositioningPage = React.lazy(() => import('./components/PositioningPage'));
 const ScreenerPage = React.lazy(() => import('./components/ScreenerPage'));
 const LiquidationPage = React.lazy(() => import('./components/LiquidationPage'));
+const LiqMapPage = React.lazy(() => import('./components/LiqMapPage'));
 const WhalesPage = React.lazy(() => import('./components/WhalesPage'));
 const AdminUsers = React.lazy(() => import('./components/AdminUsers'));
 const NewsletterAdmin = React.lazy(() => import('./components/NewsletterAdmin'));
@@ -91,6 +92,15 @@ const App: React.FC = () => {
     const lockedInfo = PRO_TAB_INFO[ui.activeTab] || GENERIC_PRO_INFO;
 
     useSeo(ui.hasEntered ? ui.activeTab : 'home');
+
+    // Deep link into the LiqMap board (shareable as /?tab=liqmap).
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        if (new URLSearchParams(window.location.search).get('tab') !== 'liqmap') return;
+        const store = useStore.getState();
+        store.setActiveTab('liqmap');
+        if (!store.ui.hasEntered) store.setHasEntered(true);
+    }, []);
 
     useEffect(() => {
         if (!authState.user) return;
@@ -540,6 +550,7 @@ const App: React.FC = () => {
                                 {ui.activeTab === 'positioning' && <PositioningPage />}
                                 {ui.activeTab === 'screener' && <ScreenerPage />}
                                 {ui.activeTab === 'liquidations' && <LiquidationPage />}
+                                {ui.activeTab === 'liqmap' && <LiqMapPage />}
                                 {ui.activeTab === 'whales' && <WhalesPage />}
                                 {ui.activeTab === 'admin-users' && <AdminUsers />}
                                 {ui.activeTab === 'newsletter' && <NewsletterAdmin />}

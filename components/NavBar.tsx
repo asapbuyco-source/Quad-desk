@@ -2,7 +2,7 @@
 import {
   LayoutGrid, CandlestickChart, Mountain, Droplets, Layers, Activity,
   Crosshair, Zap, Globe2, Bot, Settings, BarChart2, Radio,
-  BookOpen, Hexagon, Menu, X, Compass, Gauge, Landmark, CreditCard, Lock, Users, Flame, Wallet, Thermometer, Star, Bitcoin, Sparkles, Mail,
+  BookOpen, Hexagon, Menu, X, Compass, Gauge, Landmark, CreditCard, Lock, Users, Flame, Wallet, Thermometer, Star, Bitcoin, Sparkles, Mail, Grid2X2,
 } from 'lucide-react';
 import { AnimatePresence, motion as m } from 'framer-motion';
 import { useStore } from '../store';
@@ -39,6 +39,7 @@ const NAV_GROUPS: NavGroup[] = [
       { id: 'coins', icon: Bitcoin, label: 'Coins', hint: 'Premium, futures & options per coin' },
       { id: 'markets', icon: Globe2, label: 'Markets', hint: 'Compare symbols, correlation, altseason' },
       { id: 'liquidations', icon: Flame, label: 'Liquidations', hint: 'Forced orders and price clusters' },
+      { id: 'liqmap', icon: Grid2X2, label: 'LiqMap', hint: 'Liquidation heatmap, fuel and clusters' },
       { id: 'whales', icon: Wallet, label: 'Whales', hint: 'Large Hyperliquid positions' },
     ],
   },

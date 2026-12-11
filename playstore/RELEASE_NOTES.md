@@ -1,8 +1,8 @@
-# Release notes - Quant Desk AI 1.0.11
+# Release notes - Quant Desk AI 1.0.12
 
 ## What's new (Play Console)
 
-Real coin icons next to every currency, a brighter bottom nav, and an AI that now reads order-book depth and chart technicals. Desk-first home with Pro locks, a timed Pro offer, customer-service AI, and AI Analyze with entry, stop and TP on the chart.
+LiqMap is here: a liquidation heatmap across price and time, built from live open interest and long/short positioning, with real Binance and OKX forced-order prints. See the nearest fuel above and below price, 4H to 30D windows, and check where your own position would liquidate. Real coin and venue logos, a brighter nav, and an AI that reads order-book depth and 1h technicals before answering. Data and analytics only - no trading, custody or advice.
 
 ## Short (Play Console, < 500 chars)
 
@@ -38,7 +38,8 @@ AI-first crypto desk: live cross-venue prices, movable charts, CVD, funding, liq
 - **Macro Strategy** — directional bias gauge, weighted signal list and an AI strategy read.
 - **ULIS** — unstable-liquidity score, cascade proximity, risk components and a liquidation ladder.
 - **Macro & FX** — rates, inflation and dollar series when FRED is configured, plus live USD FX.
-- **More hub** — Liquidations, Funding & OI, Positioning, RSI Screener, Whales, Markets, Intel, Alerts, Plans, legal and account. Filter desks from the search box.
+- **LiqMap** — a liquidation heatmap across price and time, built from open interest and long/short positioning, with real Binance/OKX forced-order prints, nearest-fuel levels, 4H–30D windows and a position checker.
+- **More hub** — Liquidations, LiqMap, Funding & OI, Positioning, RSI Screener, Whales, Markets, Intel, Alerts, Plans, legal and account. Filter desks from the search box.
 - **Alerts** — moved to the header bell and More. Local Android notifications while the app is open.
 - **Loading screen** — branded animated chart while the WebView boots.
 - **Billing** — Google Play subscriptions through RevenueCat (`ai_pro`, `desk_pro`) with Play's regional `.99` pricing ($8.99/month, $84.99/year, $23.99/month, $229.99/year in the US).

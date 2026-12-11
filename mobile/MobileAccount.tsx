@@ -71,7 +71,7 @@ const MobileAccount: React.FC<{ plan: PlanState; onRestore: () => void; onPlans:
       </div>
 
       <div className="mt-6 text-center font-mono text-[9px] text-slate-600">
-        Version 1.0.11 · package com.quantdesk.ai
+        Version 1.0.12 · package com.quantdesk.ai
       </div>
     </div>
   );

@@ -12,6 +12,7 @@ export const PAGE_TIERS: Record<string, PageTier> = {
   risk: 'free',
   settings: 'free',
   liquidations: 'ai',
+  liqmap: 'ai',
   funding: 'ai',
   positioning: 'ai',
   screener: 'ai',

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Bell, BrainCircuit, Calculator, CreditCard, ExternalLink, Flame, Gauge, Globe2, Headset,
+  Bell, BrainCircuit, Calculator, CreditCard, ExternalLink, Flame, Gauge, Globe2, Grid2X2, Headset,
   Landmark, Layers, LockKeyhole, LogIn, LogOut, Radio, RotateCcw, Search, Settings,
   Sparkles, Thermometer, Users, Wallet, Waves,
 } from 'lucide-react';
@@ -8,7 +8,7 @@ import type { PlanState } from './billing';
 import { PAGE_TIERS, canAccess, tierLabel } from './access';
 
 type Target =
-  | 'cvd' | 'alerts' | 'liquidations' | 'funding' | 'positioning' | 'screener'
+  | 'cvd' | 'alerts' | 'liquidations' | 'liqmap' | 'funding' | 'positioning' | 'screener'
   | 'whales' | 'markets' | 'intel' | 'plans' | 'strategy' | 'macro' | 'ulis'
   | 'risk' | 'settings' | 'support';
 
@@ -35,6 +35,7 @@ const RESEARCH: Tool[] = [
   { id: 'whales', label: 'Whales', desc: 'Largest Hyperliquid accounts and positions', icon: <Wallet size={16} />, featured: true, badge: 'Desk Pro' },
   { id: 'positioning', label: 'Positioning', desc: 'Retail vs top traders, long/short and taker flow', icon: <Users size={16} /> },
   { id: 'liquidations', label: 'Liquidations', desc: 'Forced-order clusters and the nearest fuel', icon: <Flame size={16} /> },
+  { id: 'liqmap', label: 'LiqMap', desc: 'Liquidation heatmap across price and time', icon: <Grid2X2 size={16} />, featured: true, badge: 'New' },
   { id: 'funding', label: 'Funding & OI', desc: 'Cross-venue funding, open interest and premium', icon: <Gauge size={16} /> },
 ];
 
@@ -225,7 +226,7 @@ const MobileMore: React.FC<{
       <p className="mt-4 text-center font-mono text-[8px] leading-relaxed text-slate-500">
         Data only. No trading, custody or investment advice. Crypto derivatives are high risk.
       </p>
-      <div className="mt-3 text-center font-mono text-[8px] text-slate-600">Version 1.0.11 · com.quantdesk.ai</div>
+      <div className="mt-3 text-center font-mono text-[8px] text-slate-600">Version 1.0.12 · com.quantdesk.ai</div>
     </div>
   );
 };

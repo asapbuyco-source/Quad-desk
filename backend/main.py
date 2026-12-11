@@ -30,6 +30,11 @@ from google import genai as genai_sdk
 from dotenv import load_dotenv
 from newsapi import NewsApiClient
 
+try:
+    from .liqmap import build_liqmap
+except ImportError:
+    from liqmap import build_liqmap
+
 load_dotenv()
 
 class ListHandler(logging.Handler):
@@ -2439,6 +2444,24 @@ def _liq_clusters(rows: List[Dict[str, Any]], top: int = 10) -> List[Dict[str, A
         b["short_usd"] = round(b["short_usd"], 0)
         b["total_usd"] = round(b["long_usd"] + b["short_usd"], 0)
     return out
+
+
+@app.get("/liqmap")
+async def liqmap_heatmap(symbol: str = "BTCUSDT", window: str = "24h", zoom: int = 14):
+    """Estimated liquidation heatmap (model) plus real recorded prints."""
+    sym = _norm_symbol(symbol)
+    try:
+        return await build_liqmap(sym, window, zoom, list(LIQUIDATIONS))
+    except Exception as e:
+        logger.warning(f"liqmap error ({sym} {window}): {e}")
+        return JSONResponse(status_code=502, content={
+            "as_of": _now_iso(),
+            "symbol": sym,
+            "window": window,
+            "source": "binance/bybit",
+            "error": f"LiqMap data unavailable: {type(e).__name__}",
+            "rows": [], "cols": [], "long": [], "short": [], "prints": [],
+        })
 
 
 @app.get("/liquidations")

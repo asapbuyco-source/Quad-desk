@@ -93,6 +93,7 @@ export const FREE_TABS = new Set([
   // Derivatives core — free so users build a daily habit.
   'positioning',
   'liquidations',
+  'liqmap',
   'screener',
   'watchlist',
   'markets',

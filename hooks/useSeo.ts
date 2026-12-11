@@ -21,6 +21,10 @@ const SEO: Record<string, { title: string; description: string }> = {
     title: 'Funding & Open Interest — cross-venue | Quant Desk',
     description: 'Funding rates and open interest across Binance, OKX and Bybit, plus Coinbase premium and OI momentum.',
   },
+  liqmap: {
+    title: 'LiqMap — crypto liquidation heatmap | Quant Desk',
+    description: 'Estimated liquidation heatmap across price and time from open interest and long/short positioning, with real Binance and OKX forced-order prints.',
+  },
   coins: {
     title: 'Coin Explorer — premium, futures & options | Quant Desk',
     description: 'Per-coin derivatives data: Coinbase premium history, perpetual funding and basis, open interest, liquidation totals and Deribit options with DVOL.',

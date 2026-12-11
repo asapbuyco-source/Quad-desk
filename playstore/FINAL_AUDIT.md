@@ -1,40 +1,41 @@
-# Final audit — Quant Desk AI 1.0.11 (versionCode 12)
+# Final audit — Quant Desk AI 1.0.12 (versionCode 13)
 
-Date: 2026-12-07
+Date: 2026-12-11
 
 ## Build
 
 | Item | Value |
 |---|---|
 | Package | `com.quantdesk.ai` |
-| Version | 1.0.11 |
-| versionCode | 12 |
+| Version | 1.0.12 |
+| versionCode | 13 |
 | Min SDK | 24 |
 | Target SDK | 36 |
-| AAB | `playstore/quant-desk-ai-1.0.11-release.aab` (12.13 MiB) |
-| Release APK | `playstore/quant-desk-ai-1.0.11-release.apk` (10.41 MB) |
-| Debug APK | `playstore/quant-desk-ai-1.0.11-debug.apk` (14.40 MB) |
+| AAB | `playstore/quant-desk-ai-1.0.12-release.aab` (12.13 MiB) |
+| Release APK | `playstore/quant-desk-ai-1.0.12-release.apk` (12.35 MiB) |
+| Debug APK | `playstore/quant-desk-ai-1.0.12-debug.apk` (16.60 MiB) |
 | Upload key | `android/keystore/quantdesk-upload.jks` |
 | Certificate SHA-256 | `c0b415b00d6f342612a5dc72bef95bf93a14b161efe76d9e7f0a2f23855e0a96` |
-| AAB SHA-256 | `28F8F6DAB5081D828859F396924F7E82CF2C4C47535FF901F4E2CC4E263464AA` |
+| AAB SHA-256 | `EF110984F1470BAC69F8687DB9431BD05466BE8FA1A27402115B4628A1284D9D` |
 
-> **2026-12-10 rebuild:** the AAB was rebuilt after aligning the displayed plan prices with Play's USD `.99` pricing. Version and versionCode are unchanged (1.0.11 / 12) because this build has not been uploaded yet. The upload certificate is unchanged.
+> **2026-12-11:** 1.0.12 adds the LiqMap heatmap on web and Android, with a new backend `/liqmap` endpoint. It keeps the `.99` price alignment and the 1.0.11 icon, AI-depth and rate-limit work described below.
 
-The version was bumped to **1.0.11 (12)** because 1.0.0 (1) through 1.0.10 (11) already existed.
+The version was bumped to **1.0.12 (13)** because 1.0.11 (12) was the previous build.
 
 Verified:
 
 - `npm run build:mobile` passes.
 - `npx cap sync android` passes.
-- `gradlew assembleDebug bundleRelease assembleRelease` passes.
-- AAB contains the Desk home, 1m tape, AI quick prompt, Pro locks, timed offer, AI chart plan, customer-service AI, drawing tools, chat memory and CVD code.
+- `gradlew bundleRelease` passes.
+- AAB contains the Desk home, 1m tape, AI quick prompt, Pro locks, timed offer, AI chart plan, customer-service AI, drawing tools, chat memory, CVD code and the LiqMap board.
 - APK is signed with the expected upload key.
 - Permissions: `INTERNET`, `com.android.vending.BILLING`, `POST_NOTIFICATIONS`.
+- `/liqmap` smoke-tested locally for BTC, ETH, SOL and HYPE, plus the Bybit fallback.
 
 A copy of the AAB is at:
 
 ```text
-C:\Users\pc\Downloads\quant-desk-ai-1.0.11-release.aab
+C:\Users\pc\Downloads\quant-desk-ai-1.0.12-release.aab
 ```
 
 ## What was implemented
@@ -215,7 +216,7 @@ RevenueCat project, app, entitlements, products, offering and packages are built
 
 ### 4. Native QA
 
-The final 1.0.11 APK/AAB is built and installed on the Pixel 6 Pro (Android 17). Done in 1.0.11: public venue logos (Binance, Coinbase, Bybit, OKX and more) beside venue names in the mobile cross-venue list, CVD venue cards and the web cross-venue table; coin icons in AI suggestions; AI burst limiting (6 requests/minute across chat, support and chart), a 50/day support cap, 1200-char prompt caps and 4000-char per-message trimming. Earlier 1.0.10 verified: 2066 bundled coin logos across the app and a brighter bottom nav. The Play-signed 1.0.4 build had to be uninstalled before the upload-key APK could be installed; this is expected Play App Signing behavior.
+The earlier 1.0.11 APK/AAB was built and installed on the Pixel 6 Pro (Android 17). Done in 1.0.11: public venue logos (Binance, Coinbase, Bybit, OKX and more) beside venue names in the mobile cross-venue list, CVD venue cards and the web cross-venue table; coin icons in AI suggestions; AI burst limiting (6 requests/minute across chat, support and chart), a 50/day support cap, 1200-char prompt caps and 4000-char per-message trimming. Earlier 1.0.10 verified: 2066 bundled coin logos across the app and a brighter bottom nav. The Play-signed 1.0.4 build had to be uninstalled before the upload-key APK could be installed; this is expected Play App Signing behavior.
 
 - Chart drawing works with touch.
 - Keyboard stays below the AI composer.
@@ -280,7 +281,7 @@ The AI Pro / Desk Pro gate is enforced in the app bundle and local plan state. A
 1. Resolve the Play policy rejection (Path A appeal first, then Path B organization transfer if needed).
 2. Verify `support@quantdeskterminal.com` or switch to a working support address.
 3. Connect Google Play to RevenueCat and create the four subscriptions.
-4. Upload `quant-desk-ai-1.0.11-release.aab` to internal testing.
+4. Upload `quant-desk-ai-1.0.12-release.aab` to internal testing.
 5. Test purchase, restore and cancel with a license-testing account.
 6. Reconnect the phone and complete native QA.
 7. Run closed testing for 12 testers / 14 days, then production with a staged rollout.

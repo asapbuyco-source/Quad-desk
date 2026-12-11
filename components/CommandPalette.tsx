@@ -6,7 +6,7 @@ import CoinIcon from './CoinIcon';
 const TABS = [
   ['dashboard', 'Desk'], ['watchlist', 'Watchlist & Alerts'], ['charting', 'Chart'],
   ['coins', 'Coin Explorer'], ['markets', 'Markets'], ['positioning', 'Positioning'],
-  ['screener', 'RSI Screener'], ['liquidations', 'Liquidations'], ['whales', 'Whale Positions'],
+  ['screener', 'RSI Screener'], ['liquidations', 'Liquidations'], ['liqmap', 'LiqMap heatmap'], ['whales', 'Whale Positions'],
   ['funding', 'Funding & OI'], ['order-flow', 'Order Flow'], ['depth', 'Depth'],
   ['liquidity', 'Liquidity'], ['bias', 'Bias Matrix'], ['regime', 'Regime'],
   ['macro', 'Macro & FX'], ['intel', 'Intel'], ['analytics', 'Analytics'],
