@@ -13,10 +13,10 @@ Date: 2026-12-11
 | Target SDK | 36 |
 | AAB | `playstore/quant-desk-ai-1.0.12-release.aab` (12.13 MiB) |
 | Release APK | `playstore/quant-desk-ai-1.0.12-release.apk` (12.35 MiB) |
-| Debug APK | `playstore/quant-desk-ai-1.0.12-debug.apk` (16.60 MiB) |
+| Debug APK | `playstore/quant-desk-ai-1.0.12-debug.apk` (17.57 MiB) |
 | Upload key | `android/keystore/quantdesk-upload.jks` |
 | Certificate SHA-256 | `c0b415b00d6f342612a5dc72bef95bf93a14b161efe76d9e7f0a2f23855e0a96` |
-| AAB SHA-256 | `EF110984F1470BAC69F8687DB9431BD05466BE8FA1A27402115B4628A1284D9D` |
+| AAB SHA-256 | `95B90A5F3EEE2580F211EC32B9DAB325D93684AD789BEB81E1A7ABEC13128A07` |
 
 > **2026-12-11:** 1.0.12 adds the LiqMap heatmap on web and Android, with a new backend `/liqmap` endpoint. It keeps the `.99` price alignment and the 1.0.11 icon, AI-depth and rate-limit work described below.
 

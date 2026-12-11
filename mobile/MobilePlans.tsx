@@ -30,6 +30,7 @@ const FEATURES = {
     'Macro trends with 1m/3m direction',
     'CVD across Binance, Coinbase and Hyperliquid',
     'Funding, OI and liquidation context',
+    'LiqMap heatmap and liquidation clusters',
     'Priority answer length',
   ],
   desk: [

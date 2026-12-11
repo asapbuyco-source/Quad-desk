@@ -39,6 +39,7 @@ interface LiqMapResponse {
   fuel?: { within_pct?: number; long_usd?: number; short_usd?: number; heavier?: string };
   totals_24h?: { long_usd?: number; short_usd?: number; count?: number };
   prints?: LiqMapPrint[];
+  disabled?: boolean;
   error?: string;
 }
 
@@ -91,6 +92,10 @@ const LiqMapPage: React.FC = () => {
     try {
       const res = await apiFetch(`/liqmap?symbol=${encodeURIComponent(symbol)}&window=${win}&zoom=${zoom}`, { timeoutMs: 65000 });
       const body = await res.json();
+      if (body?.disabled) {
+        setData({ error: 'LiqMap backend is not configured. Set VITE_API_URL or use the production API.' });
+        return;
+      }
       setData(body);
     } catch {
       setData({ error: 'LiqMap data unavailable. The data source may be rate limited — retry shortly.' });

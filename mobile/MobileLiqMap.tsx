@@ -35,6 +35,7 @@ interface LiqMapResponse {
   fuel?: { within_pct?: number; long_usd?: number; short_usd?: number; heavier?: string };
   totals_24h?: { long_usd?: number; short_usd?: number; count?: number };
   prints?: LiqMapPrint[];
+  disabled?: boolean;
   error?: string;
 }
 
@@ -71,6 +72,10 @@ const MobileLiqMap: React.FC<{
         ttlMs: 90_000,
         timeoutMs: 65_000,
       });
+      if (body?.disabled) {
+        setData({ error: 'LiqMap backend is not configured for this build.' });
+        return;
+      }
       setData(body);
     } catch {
       setData({ error: 'LiqMap data unavailable. The data source may be rate limited — retry shortly.' });
