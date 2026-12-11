@@ -32,8 +32,10 @@ from newsapi import NewsApiClient
 
 try:
     from .liqmap import build_liqmap
+    from .bookmap import bookmap_worker, load_bookmap
 except ImportError:
     from liqmap import build_liqmap
+    from bookmap import bookmap_worker, load_bookmap
 
 load_dotenv()
 
@@ -412,11 +414,12 @@ async def lifespan(app: FastAPI):
     state["start_time"] = time.time()
     liq_task = asyncio.create_task(_liquidation_worker())
     okx_task = asyncio.create_task(_okx_liquidation_worker())
+    bookmap_task = asyncio.create_task(bookmap_worker())
     logger.info("🚀 Quant Desk Backend Active.")
     try:
         yield
     finally:
-        for t in (liq_task, okx_task):
+        for t in (liq_task, okx_task, bookmap_task):
             t.cancel()
             try:
                 await t
@@ -2461,6 +2464,25 @@ async def liqmap_heatmap(symbol: str = "BTCUSDT", window: str = "24h", zoom: int
             "source": "binance/bybit",
             "error": f"LiqMap data unavailable: {type(e).__name__}",
             "rows": [], "cols": [], "long": [], "short": [], "prints": [],
+        })
+
+
+@app.get("/bookmap")
+async def bookmap(symbol: str = "BTCUSDT", hours: int = 6):
+    """Historical spot order-book heatmap plus current walls and venue depth."""
+    sym = _norm_symbol(symbol)
+    try:
+        return await load_bookmap(sym, hours)
+    except Exception as e:
+        logger.warning(f"bookmap error ({sym} {hours}h): {e}")
+        return JSONResponse(status_code=502, content={
+            "as_of": _now_iso(),
+            "symbol": sym,
+            "bins": 400,
+            "frames": [],
+            "venues": [],
+            "walls": [],
+            "error": f"BookMap data unavailable: {type(e).__name__}",
         })
 
 

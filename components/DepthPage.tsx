@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, Mountain, BoxSelect, Scale, Layers } from 'lucide-r
 import { motion as m } from 'framer-motion';
 import { OrderBookLevel } from '../types';
 import CoinIcon from './CoinIcon';
+import BookMapSection from './BookMapSection';
 
 const motion = m as any;
 
@@ -215,6 +216,7 @@ const DepthPage: React.FC = () => {
                 <div className="bg-[#09090b] flex flex-col min-h-0"><div className="px-4 py-3 border-b border-white/5 bg-emerald-900/10 flex justify-between items-center"><div className="flex items-center gap-2 text-emerald-500"><ArrowUp size={16} /><span className="text-sm font-bold uppercase">Bids</span></div><span className="text-xs font-mono text-zinc-400">{bidTotal.toLocaleString()} Vol</span></div><div className="flex px-3 py-2 text-[10px] font-bold text-zinc-600 uppercase tracking-wider border-b border-white/5"><span className="w-1/3">Size</span><span className="w-1/3 text-right">Price</span><span className="w-1/3 text-right">Val (USD)</span></div><div className="flex-1 overflow-y-auto scrollbar-hide">{bids.map((bid) => <DepthRow key={bid.price} level={bid} type="BID" maxVol={maxVol} />)}</div></div>
                 <div className="bg-[#09090b] flex flex-col min-h-0"><div className="px-4 py-3 border-b border-white/5 bg-rose-900/10 flex justify-between items-center"><span className="text-xs font-mono text-zinc-400">{askTotal.toLocaleString()} Vol</span><div className="flex items-center gap-2 text-rose-500"><span className="text-sm font-bold uppercase">Asks</span><ArrowDown size={16} /></div></div><div className="flex px-3 py-2 text-[10px] font-bold text-zinc-600 uppercase tracking-wider border-b border-white/5"><span className="w-1/3">Price</span><span className="w-1/3 text-right">Size</span><span className="w-1/3 text-left pl-2">Val (USD)</span></div><div className="flex-1 overflow-y-auto scrollbar-hide">{asks.map((ask) => <DepthRow key={ask.price} level={ask} type="ASK" maxVol={maxVol} />)}</div></div>
             </div>
+            <BookMapSection symbol={activeSymbol} />
         </motion.div>
     );
 };
